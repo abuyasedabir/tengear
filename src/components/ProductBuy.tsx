@@ -1,0 +1,179 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { formatTaka } from "@/lib/bd";
+import { useCart } from "@/lib/cart";
+import { priceProduct, sumLines } from "@/lib/pricing";
+import type { ProductView } from "@/lib/store";
+import { ProductTee } from "./Tee";
+import { IconArrow, IconHeart } from "./icons";
+
+type SizeOption = { key: string; label: string; priceDelta: number; value: string };
+type Slide = { kind: "photo"; src: string } | { kind: "tee"; side: "front" | "back"; zoom?: boolean };
+
+export function ProductBuy(props: {
+  product: ProductView;
+  sizes: SizeOption[];
+  fabricLabel: string;
+  fabricNote: string;
+  styleLabel: string;
+  shippingEta: string;
+  returnsNote: string;
+}) {
+  const { product: p, sizes, fabricLabel, fabricNote, styleLabel, shippingEta, returnsNote } = props;
+  const { add, wishlist, toggleWish } = useCart();
+  const [color, setColor] = useState(p.swatches[0]);
+  const [sizeKey, setSizeKey] = useState("");
+  const [qty, setQty] = useState(1);
+  const [slide, setSlide] = useState(0);
+  const [sizeError, setSizeError] = useState(false);
+
+  const hasArt = Boolean(p.art.front ?? p.art.back);
+  const slides: Slide[] = [
+    ...p.images.map((src): Slide => ({ kind: "photo", src })),
+    ...(hasArt || p.images.length === 0
+      ? ([
+          { kind: "tee", side: "front" },
+          { kind: "tee", side: "back" },
+          { kind: "tee", side: p.art.front ? "front" : "back", zoom: true },
+        ] as Slide[])
+      : []),
+  ];
+
+  const size = sizes.find((s) => s.key === sizeKey);
+  const unit = sumLines(priceProduct({ base: p.price, size }));
+  const wished = wishlist.includes(p.id);
+  const onSale = p.compareAt != null && p.compareAt > p.price;
+
+  function addToCart() {
+    if (!size || !color) {
+      setSizeError(true);
+      return;
+    }
+    add({
+      key: `p${p.id}-${color.key}-${size.key}`,
+      kind: "product",
+      qty,
+      name: p.name,
+      productId: p.id,
+      slug: p.slug,
+      style: p.style,
+      color: color.key,
+      colorLabel: color.label,
+      colorHex: color.hex,
+      size: size.key,
+      unitPrice: unit,
+      art: p.art,
+      image: p.images[0],
+    });
+  }
+
+  const art = p.art.front ?? p.art.back;
+  const zoomBox = art ? `${art.x - art.w * 0.82} ${art.y - art.w * 0.98} ${art.w * 1.64} ${art.w * 1.97}` : "170 120 260 312";
+
+  const render = (s: Slide, thumb = false) =>
+    s.kind === "photo" ? (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={s.src} alt={thumb ? "" : p.name} className={`h-full w-full ${thumb ? "object-cover" : "object-contain"}`} />
+    ) : (
+      <ProductTee style={p.style} side={s.side} color={color?.hex ?? p.hex} art={p.art} detail={!thumb} viewBox={s.zoom ? zoomBox : undefined} shadow={!s.zoom} className="h-full w-full" title={`${p.name}, ${color?.label}, ${s.zoom ? "print detail" : s.side}`} />
+    );
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
+      <div className="min-w-0">
+        <div className="relative aspect-[5/6] overflow-hidden bg-bone-2 p-[4%]">{render(slides[slide])}</div>
+        <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto" role="tablist" aria-label="Product images">
+          {slides.map((s, i) => (
+            <button key={i} role="tab" aria-selected={i === slide} aria-label={`Image ${i + 1}`} onClick={() => setSlide(i)} className={`h-24 w-20 shrink-0 bg-bone-2 p-1 transition-opacity ${i === slide ? "outline-2 outline-ink" : "opacity-70 hover:opacity-100"}`}>
+              {render(s, true)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="lg:sticky lg:top-28 lg:self-start">
+        <p className="spec text-muted">{p.code} · {styleLabel}</p>
+        <h1 className="display mt-2 text-[clamp(3rem,6vw,5.5rem)]">{p.name}</h1>
+        <p className="mt-4 flex items-baseline gap-3 text-2xl font-bold">
+          <span className={onSale ? "text-signal-2" : ""}>{formatTaka(unit)}</span>
+          {onSale && <s className="text-base font-normal text-muted">{formatTaka(p.compareAt! + (size?.priceDelta ?? 0))}</s>}
+        </p>
+        <p className="mt-4 max-w-lg leading-relaxed text-ink/80">{p.description}</p>
+
+        <fieldset className="mt-7">
+          <legend className="text-sm font-bold">Colour: <span className="font-normal">{color?.label}</span></legend>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {p.swatches.map((c) => (
+              <button key={c.key} onClick={() => setColor(c)} aria-label={c.label} aria-pressed={c.key === color?.key} className="flex h-11 w-11 items-center justify-center">
+                <span className={`block h-8 w-8 rounded-full border border-ink/25 transition-transform hover:scale-110 ${c.key === color?.key ? "ring-2 ring-ink ring-offset-2 ring-offset-bone" : ""}`} style={{ background: c.hex }} />
+              </button>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="mt-5">
+          <legend className="flex w-full items-center justify-between text-sm font-bold">
+            <span>Size{size ? <span className="font-normal">: {size.label} ({size.value})</span> : ""}</span>
+          </legend>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {sizes.map((s) => (
+              <button
+                key={s.key}
+                onClick={() => {
+                  setSizeKey(s.key);
+                  setSizeError(false);
+                }}
+                aria-pressed={s.key === sizeKey}
+                className={`h-12 min-w-14 border px-3 font-semibold transition-colors ${s.key === sizeKey ? "border-ink bg-ink text-bone" : "border-ink/25 hover:border-ink"}`}
+              >
+                {s.label}
+                {s.priceDelta > 0 && <span className="ml-1 text-[10px] font-normal opacity-70">+{s.priceDelta}</span>}
+              </button>
+            ))}
+          </div>
+          {sizeError && <p role="alert" className="mt-2 text-sm font-semibold text-signal-2">Please choose a size first.</p>}
+          <Link href="/size-guide" className="mt-2 inline-block text-sm underline underline-offset-4">Size guide</Link>
+        </fieldset>
+
+        <div className="mt-6 flex gap-2">
+          <div className="flex h-12 items-center border border-ink/25">
+            <button aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-full w-10 text-lg">−</button>
+            <span className="w-7 text-center font-semibold" aria-live="polite">{qty}</span>
+            <button aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(200, q + 1))} className="h-full w-10 text-lg">+</button>
+          </div>
+          <button onClick={addToCart} className="btn btn-signal flex-1">Add to cart · {formatTaka(unit * qty)}</button>
+          <button onClick={() => toggleWish(p.id)} aria-pressed={wished} aria-label={wished ? "Remove from wishlist" : "Add to wishlist"} className={`flex h-12 w-12 shrink-0 items-center justify-center border transition-colors ${wished ? "border-signal text-signal" : "border-ink/25 hover:border-ink"}`}>
+            <IconHeart className="h-5 w-5" filled={wished} />
+          </button>
+        </div>
+
+        {hasArt && <Link href={`/studio?product=${p.slug}&color=${color?.key ?? ""}`} className="group mt-3 flex items-center justify-between gap-3 bg-bottle px-4 py-3 text-bone transition-colors hover:bg-ink">
+          <span><b>Make it yours.</b> <span className="text-sm text-bone/80">Open this design in the studio and add your name.</span></span>
+          <IconArrow className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
+        </Link>}
+
+        <div className="mt-6 divide-y divide-ink/15 border-y border-ink/15 text-sm">
+          <Detail title="Fabric and fit" open>
+            <p><b>{fabricLabel}</b>{fabricNote && `. ${fabricNote}`}</p>
+          </Detail>
+          <Detail title="Delivery"><p>{shippingEta} Cash on Delivery is available in all 64 districts.</p></Detail>
+          <Detail title="Returns"><p>{returnsNote}</p></Detail>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Detail({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {
+  return (
+    <details open={open} className="group py-3">
+      <summary className="flex list-none items-center justify-between font-semibold">
+        {title}
+        <span className="text-lg leading-none transition-transform group-open:rotate-45">+</span>
+      </summary>
+      <div className="mt-2 leading-relaxed text-ink/75">{children}</div>
+    </details>
+  );
+}

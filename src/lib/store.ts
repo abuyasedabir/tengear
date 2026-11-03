@@ -1,0 +1,128 @@
+import { cache } from "react";
+import { and, asc, desc, eq, inArray, like, or, gte, lte, sql } from "drizzle-orm";
+import { db, schema as s } from "@/db";
+import { mergeSettings, type StoreSettings } from "./settings-defaults";
+
+export type Option = typeof s.options.$inferSelect;
+export type Product = typeof s.products.$inferSelect;
+export type Category = typeof s.categories.$inferSelect;
+export type Collection = typeof s.collections.$inferSelect;
+export type Graphic = typeof s.graphics.$inferSelect;
+
+export type ColorSwatch = { key: string; label: string; hex: string };
+export type ProductView = Product & { swatches: ColorSwatch[]; hex: string };
+
+export const getSettings = cache(async (): Promise<StoreSettings> => {
+  const [row] = await db.select().from(s.settings).where(eq(s.settings.key, "store"));
+  return mergeSettings(row?.value as Partial<StoreSettings> | undefined);
+});
+
+export const getOptions = cache(async (includeInactive = false) => {
+  const rows = await db
+    .select()
+    .from(s.options)
+    .where(includeInactive ? undefined : eq(s.options.active, true))
+    .orderBy(asc(s.options.sort), asc(s.options.id));
+  const of = (type: s.OptionType) => rows.filter((r) => r.type === type);
+  return { styles: of("style"), colors: of("color"), sizes: of("size"), fits: of("fit"), fabrics: of("fabric") };
+});
+
+export const getCategories = cache(() =>
+  db.select().from(s.categories).where(eq(s.categories.active, true)).orderBy(asc(s.categories.sort)),
+);
+export const getCollections = cache(() =>
+  db.select().from(s.collections).where(eq(s.collections.active, true)).orderBy(asc(s.collections.sort)),
+);
+
+export async function decorate(products: Product[]): Promise<ProductView[]> {
+  const { colors } = await getOptions(true);
+  const byKey = new Map(colors.map((c) => [c.key, c]));
+  return products.map((p) => {
+    const swatches = p.colors.flatMap((key) => {
+      const c = byKey.get(key);
+      return c ? [{ key, label: c.label, hex: c.value }] : [];
+    });
+    return { ...p, swatches, hex: swatches[0]?.hex ?? "#17191A" };
+  });
+}
+
+export type ProductFilters = {
+  category?: string;
+  collection?: string;
+  color?: string;
+  size?: string;
+  style?: string;
+  q?: string;
+  min?: number;
+  max?: number;
+  flag?: "featured" | "bestseller" | "new";
+  sort?: string;
+  limit?: number;
+};
+
+export async function getProducts(f: ProductFilters = {}): Promise<ProductView[]> {
+  const where = [eq(s.products.active, true)];
+  if (f.category) {
+    const [c] = await db.select().from(s.categories).where(eq(s.categories.slug, f.category));
+    if (c) where.push(eq(s.products.categoryId, c.id));
+  }
+  if (f.collection) {
+    const [c] = await db.select().from(s.collections).where(eq(s.collections.slug, f.collection));
+    if (c) where.push(eq(s.products.collectionId, c.id));
+  }
+  if (f.flag === "featured") where.push(eq(s.products.featured, true));
+  if (f.flag === "bestseller") where.push(eq(s.products.bestseller, true));
+  if (f.flag === "new") where.push(eq(s.products.isNew, true));
+  if (f.style) where.push(eq(s.products.style, f.style));
+  if (f.min != null) where.push(gte(s.products.price, f.min));
+  if (f.max != null) where.push(lte(s.products.price, f.max));
+  if (f.q) {
+    const term = `%${f.q.replace(/[%_]/g, "")}%`;
+    where.push(or(like(s.products.name, term), like(s.products.description, term), like(s.products.code, term))!);
+  }
+  if (f.color) where.push(sql`exists (select 1 from json_each(${s.products.colors}) where value = ${f.color})`);
+  if (f.size) where.push(sql`exists (select 1 from json_each(${s.products.sizes}) where value = ${f.size})`);
+
+  const order =
+    f.sort === "price-asc"
+      ? asc(s.products.price)
+      : f.sort === "price-desc"
+        ? desc(s.products.price)
+        : f.sort === "popular"
+          ? desc(s.products.bestseller)
+          : desc(s.products.createdAt);
+
+  const rows = await db.select().from(s.products).where(and(...where)).orderBy(order, asc(s.products.id)).limit(f.limit ?? 200);
+  return decorate(rows);
+}
+
+export const getProductBySlug = cache(async (slug: string) => {
+  const [row] = await db.select().from(s.products).where(and(eq(s.products.slug, slug), eq(s.products.active, true)));
+  if (!row) return null;
+  return (await decorate([row]))[0];
+});
+
+export async function getProductsByIds(ids: number[]) {
+  if (ids.length === 0) return [];
+  const rows = await db.select().from(s.products).where(and(inArray(s.products.id, ids), eq(s.products.active, true)));
+  return decorate(rows);
+}
+
+export const getGraphics = cache(() =>
+  db.select().from(s.graphics).where(eq(s.graphics.active, true)).orderBy(asc(s.graphics.sort), asc(s.graphics.id)),
+);
+
+export const getBanners = cache(() =>
+  db.select().from(s.banners).where(eq(s.banners.active, true)).orderBy(asc(s.banners.sort)),
+);
+
+export const getTestimonials = cache(async () => {
+  const rows = await db.select().from(s.testimonials).where(eq(s.testimonials.active, true)).orderBy(asc(s.testimonials.sort));
+  return process.env.SHOW_SAMPLE_CONTENT === "true" ? rows : rows.filter((t) => !t.isSample);
+});
+
+export const getSocialPosts = cache(async () => {
+  const rows = await db.select().from(s.socialPosts).where(eq(s.socialPosts.active, true)).orderBy(asc(s.socialPosts.sort));
+  const products = await getProductsByIds(rows.flatMap((r) => (r.productId ? [r.productId] : [])));
+  return rows.map((r) => ({ ...r, product: products.find((p) => p.id === r.productId) }));
+});

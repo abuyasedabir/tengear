@@ -1,0 +1,58 @@
+import Link from "next/link";
+import { formatTaka } from "@/lib/bd";
+import type { ProductView } from "@/lib/store";
+import { ProductTee } from "./Tee";
+import { WishButton } from "./WishButton";
+
+export function ProductCard({ product: p, priority }: { product: ProductView; priority?: boolean }) {
+  const hasPhoto = p.images.length > 0;
+  const onSale = p.compareAt != null && p.compareAt > p.price;
+  return (
+    <article className="card group relative">
+      <div className="card-media">
+        <Link href={`/product/${p.slug}`} aria-label={p.name} className="absolute inset-0">
+          {hasPhoto ? (
+            <>
+              <div className="view view-front photo">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={p.images[0]} alt={p.name} loading={priority ? "eager" : "lazy"} />
+              </div>
+              {p.images[1] && (
+                <div className="view view-back photo">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={p.images[1]} alt="" loading="lazy" />
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="view view-front"><ProductTee style={p.style} color={p.hex} art={p.art} title={p.name} /></div>
+              <div className="view view-back"><ProductTee style={p.style} side="back" color={p.hex} art={p.art} title={`${p.name}, back`} /></div>
+            </>
+          )}
+        </Link>
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
+          {p.isNew && <span className="spec bg-ink px-2 py-1 text-bone">New</span>}
+          {onSale && <span className="spec bg-signal px-2 py-1 text-ink">Save {formatTaka(p.compareAt! - p.price)}</span>}
+        </div>
+        <WishButton id={p.id} name={p.name} className="absolute right-2 top-2" />
+      </div>
+      <div className="mt-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-[0.95rem] font-semibold leading-snug">
+            <Link href={`/product/${p.slug}`} className="underline-offset-4 hover:underline">{p.name}</Link>
+          </h3>
+          <div className="mt-2 flex items-center gap-1" aria-label={`${p.swatches.length} colours`}>
+            {p.swatches.slice(0, 5).map((c) => (
+              <span key={c.key} title={c.label} className="h-3 w-3 rounded-full border border-ink/25" style={{ background: c.hex }} />
+            ))}
+          </div>
+        </div>
+        <div className="shrink-0 text-right text-[0.95rem] font-semibold">
+          <span className={onSale ? "text-signal-2" : ""}>{formatTaka(p.price)}</span>
+          {onSale && <s className="block text-xs font-normal text-muted">{formatTaka(p.compareAt!)}</s>}
+        </div>
+      </div>
+    </article>
+  );
+}
