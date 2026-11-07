@@ -221,6 +221,18 @@ button:disabled {
     transform: translateY(-10px);
   }
 }
+/* Each new design on the hero shirt fades in like fresh ink. */
+@keyframes print-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+.hero-print {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: print-in 0.6s var(--ease-out-soft) both;
+}
 .tee-float {
   animation: tee-float 6s ease-in-out infinite;
 }

@@ -39,14 +39,27 @@ export default async function HomePage() {
   const collectionTiles = await Promise.all(
     collections.slice(0, 3).map(async (c) => ({ collection: c, lead: (await getProducts({ collection: c.slug, limit: 1 }))[0] })),
   );
-  const heroGraphic = graphics.find((g) => g.name === "TenGear Mark") ?? graphics[0];
+  const hex = (key: string) => options.colors.find((c) => c.key === key)?.value;
+  const heroLooks = [
+    ["TenGear Mark", "ink"],
+    ["Kushtia in Bangla", "sage"],
+    ["Rickshaw Club", "bone"],
+    ["Cha Break", "sand"],
+    ["Bangladesh", "bottle"],
+  ].flatMap(([name, color]) => {
+    const g = graphics.find((x) => x.name === name);
+    const h = hex(color);
+    return g && h ? [{ graphicId: g.id, hex: h, name }] : [];
+  });
+  const photographed = [...newest, ...featured].find((p) => p.images.length > 0);
+  const spotlight = photographed ? { name: photographed.name, price: photographed.price, slug: photographed.slug, image: photographed.images[0] } : undefined;
   const [banner] = banners;
   const mobilePay = [settings.payments.bkash.number && "bKash", settings.payments.nagad.number && "Nagad"].filter(Boolean).join(" or ");
   const why = [...WHY, ["Pay the way you like", `Cash on Delivery across all 64 districts${mobilePay ? `, or pay ahead with ${mobilePay}` : ""}.`]];
 
   return (
     <>
-      <Hero hero={settings.hero} swatches={heroSwatches.length ? heroSwatches : swatches.slice(0, 5)} graphicId={heroGraphic?.id ?? 1} />
+      <Hero hero={settings.hero} swatches={heroSwatches.length ? heroSwatches : swatches.slice(0, 5)} looks={heroLooks} spotlight={spotlight} />
 
       <div className="overflow-hidden border-b border-ink/10 bg-bone py-3" aria-hidden="true">
         <div className="ticker">
