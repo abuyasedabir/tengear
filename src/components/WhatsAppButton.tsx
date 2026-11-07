@@ -7,7 +7,7 @@ import { IconWhatsApp } from "./icons";
 export function WhatsAppButton({ number }: { number: string }) {
   const pathname = usePathname();
   const digits = number.replace(/\D/g, "");
-  // The studio and checkout have their own buttons along the bottom on phones.
+  // Keep the studio canvas and checkout free of distractions.
   if (!digits || pathname.startsWith("/studio") || pathname.startsWith("/checkout")) return null;
 
   const text = encodeURIComponent("Hi TenGear, I have a question about an order.");
@@ -17,7 +17,7 @@ export function WhatsAppButton({ number }: { number: string }) {
       target="_blank"
       rel="noopener"
       aria-label="Chat with us on WhatsApp"
-      className="group fixed bottom-24 right-4 z-40 flex h-14 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[#073E21] shadow-xl transition-transform hover:scale-105 lg:bottom-6 lg:right-6"
+      className="group fixed bottom-6 right-6 z-40 hidden h-14 items-center gap-2 rounded-full bg-[#25D366] px-4 text-[#073E21] shadow-xl transition-transform hover:scale-105 lg:flex"
     >
       <IconWhatsApp className="h-7 w-7" />
       <span className="hidden text-base font-bold md:inline">Chat with us</span>

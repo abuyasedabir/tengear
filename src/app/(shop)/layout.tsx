@@ -1,5 +1,6 @@
 import { AddedToast } from "@/components/AddedToast";
 import { Footer } from "@/components/Footer";
+import { MobileTabBar } from "@/components/MobileTabBar";
 import { Nav } from "@/components/Nav";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { CartProvider } from "@/lib/cart";
@@ -17,6 +18,9 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <Footer settings={settings} />
       <AddedToast />
       <WhatsAppButton number={settings.store.whatsapp} />
+      {/* Room so the phone tab bar never covers the end of the page */}
+      <div aria-hidden="true" className="h-[calc(4rem+env(safe-area-inset-bottom))] lg:hidden" />
+      <MobileTabBar whatsapp={settings.store.whatsapp} />
     </CartProvider>
   );
 }

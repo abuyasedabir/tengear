@@ -200,7 +200,7 @@ export function ProductBuy(props: {
         </div>
       </div>
 
-      <div aria-hidden={!showBar} className={`fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-bone/95 px-4 py-3 backdrop-blur transition-transform duration-300 lg:hidden ${showBar ? "translate-y-0" : "translate-y-full"}`}>
+      <div aria-hidden={!showBar} className={`fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-ink/15 bg-bone/95 px-4 py-3 backdrop-blur transition-transform duration-300 lg:hidden ${showBar ? "translate-y-0" : "pointer-events-none translate-y-full opacity-0"}`}>
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{p.name}</p>

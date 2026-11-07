@@ -114,7 +114,7 @@ export function Nav() {
 
       {menuOpen && (
         <div className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto bg-bone text-ink lg:hidden">
-          <nav className="wrap flex flex-col gap-1 py-6" aria-label="Mobile">
+          <nav className="wrap flex flex-col gap-1 pb-24 pt-6" aria-label="Mobile">
             {[...LINKS, { href: "/wishlist", label: "Wishlist" }, { href: "/shop", label: "Search" }].map((l) => (
               <Link key={l.label} href={l.href} onClick={() => setMenuOpen(false)} className="display border-b border-ink/10 py-3 text-5xl">
                 {l.label}
