@@ -39,7 +39,7 @@ export function ProductCard({ product: p, priority }: { product: ProductView; pr
       </div>
       <div className="mt-3 flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-[0.95rem] font-semibold leading-snug">
+          <h3 className="truncate text-base font-semibold leading-snug md:text-[17px]">
             <Link href={`/product/${p.slug}`} className="underline-offset-4 hover:underline">{p.name}</Link>
           </h3>
           <div className="mt-2 flex items-center gap-1" aria-label={`${p.swatches.length} colours`}>
@@ -48,7 +48,7 @@ export function ProductCard({ product: p, priority }: { product: ProductView; pr
             ))}
           </div>
         </div>
-        <div className="shrink-0 text-right text-[0.95rem] font-semibold">
+        <div className="shrink-0 text-right text-base font-bold md:text-[17px]">
           <span className={onSale ? "text-signal-2" : ""}>{formatTaka(p.price)}</span>
           {onSale && <s className="block text-xs font-normal text-muted">{formatTaka(p.compareAt!)}</s>}
         </div>

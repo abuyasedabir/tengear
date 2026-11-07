@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatTaka } from "@/lib/bd";
 import { useCart } from "@/lib/cart";
 import { priceProduct, sumLines } from "@/lib/pricing";
 import type { ProductView } from "@/lib/store";
 import { ProductTee } from "./Tee";
-import { IconArrow, IconHeart } from "./icons";
+import { SizeGuideButton } from "./SizeGuide";
+import { TrustBar } from "./TrustBar";
+import { IconArrow, IconClose, IconExpand, IconHeart } from "./icons";
 
 type SizeOption = { key: string; label: string; priceDelta: number; value: string };
 type Slide = { kind: "photo"; src: string } | { kind: "tee"; side: "front" | "back"; zoom?: boolean };
@@ -20,14 +22,28 @@ export function ProductBuy(props: {
   styleLabel: string;
   shippingEta: string;
   returnsNote: string;
+  whatsapp?: string;
 }) {
-  const { product: p, sizes, fabricLabel, fabricNote, styleLabel, shippingEta, returnsNote } = props;
+  const { product: p, sizes, fabricLabel, fabricNote, styleLabel, shippingEta, returnsNote, whatsapp } = props;
   const { add, wishlist, toggleWish } = useCart();
   const [color, setColor] = useState(p.swatches[0]);
   const [sizeKey, setSizeKey] = useState("");
   const [qty, setQty] = useState(1);
   const [slide, setSlide] = useState(0);
   const [sizeError, setSizeError] = useState(false);
+  const [showBar, setShowBar] = useState(false);
+  const buyRow = useRef<HTMLDivElement>(null);
+  const sizeBlock = useRef<HTMLFieldSetElement>(null);
+  const zoom = useRef<HTMLDialogElement>(null);
+
+  // On phones, keep "Add to cart" within reach once the main button scrolls away.
+  useEffect(() => {
+    const el = buyRow.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const hasArt = Boolean(p.art.front ?? p.art.back);
   const slides: Slide[] = [
@@ -49,6 +65,7 @@ export function ProductBuy(props: {
   function addToCart() {
     if (!size || !color) {
       setSizeError(true);
+      sizeBlock.current?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
     }
     add({
@@ -83,7 +100,25 @@ export function ProductBuy(props: {
   return (
     <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
       <div className="min-w-0">
-        <div className="relative aspect-[5/6] overflow-hidden bg-bone-2 p-[4%]">{render(slides[slide])}</div>
+        <button type="button" onClick={() => zoom.current?.showModal()} aria-label="Zoom image" className="group relative block aspect-[5/6] w-full cursor-zoom-in overflow-hidden bg-bone-2 p-[4%]">
+          {render(slides[slide])}
+          <span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-bone/90 opacity-80 transition-opacity group-hover:opacity-100"><IconExpand className="h-5 w-5" /></span>
+        </button>
+        <dialog
+          ref={zoom}
+          className="m-0 h-full max-h-none w-full max-w-none bg-ink/95 p-0 backdrop:bg-ink/80"
+        >
+          <div className="relative flex h-full w-full items-center justify-center p-4 md:p-10" onClick={(e) => { if (e.target === e.currentTarget) zoom.current?.close(); }}>
+            <div className="h-full max-h-[92vh] w-full max-w-[92vh] bg-bone-2">{render(slides[slide])}</div>
+            <button type="button" onClick={() => zoom.current?.close()} aria-label="Close zoom" className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-full bg-bone text-ink"><IconClose className="h-6 w-6" /></button>
+            {slides.length > 1 && (
+              <>
+                <button type="button" aria-label="Previous image" onClick={() => setSlide((i) => (i - 1 + slides.length) % slides.length)} className="absolute left-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-bone text-2xl text-ink">&lsaquo;</button>
+                <button type="button" aria-label="Next image" onClick={() => setSlide((i) => (i + 1) % slides.length)} className="absolute right-4 top-1/2 flex h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full bg-bone text-2xl text-ink">&rsaquo;</button>
+              </>
+            )}
+          </div>
+        </dialog>
         <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto" role="tablist" aria-label="Product images">
           {slides.map((s, i) => (
             <button key={i} role="tab" aria-selected={i === slide} aria-label={`Image ${i + 1}`} onClick={() => setSlide(i)} className={`h-24 w-20 shrink-0 bg-bone-2 p-1 transition-opacity ${i === slide ? "outline-2 outline-ink" : "opacity-70 hover:opacity-100"}`}>
@@ -113,7 +148,7 @@ export function ProductBuy(props: {
           </div>
         </fieldset>
 
-        <fieldset className="mt-5">
+        <fieldset ref={sizeBlock} className="mt-5 scroll-mt-32">
           <legend className="flex w-full items-center justify-between text-sm font-bold">
             <span>Size{size ? <span className="font-normal">: {size.label} ({size.value})</span> : ""}</span>
           </legend>
@@ -134,10 +169,10 @@ export function ProductBuy(props: {
             ))}
           </div>
           {sizeError && <p role="alert" className="mt-2 text-sm font-semibold text-signal-2">Please choose a size first.</p>}
-          <Link href="/size-guide" className="mt-2 inline-block text-sm underline underline-offset-4">Size guide</Link>
+          <SizeGuideButton sizes={sizes} whatsapp={whatsapp} />
         </fieldset>
 
-        <div className="mt-6 flex gap-2">
+        <div ref={buyRow} className="mt-6 flex gap-2">
           <div className="flex h-12 items-center border border-ink/25">
             <button aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-full w-10 text-lg">−</button>
             <span className="w-7 text-center font-semibold" aria-live="polite">{qty}</span>
@@ -154,12 +189,24 @@ export function ProductBuy(props: {
           <IconArrow className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
         </Link>}
 
+        <TrustBar compact />
+
         <div className="mt-6 divide-y divide-ink/15 border-y border-ink/15 text-sm">
           <Detail title="Fabric and fit" open>
             <p><b>{fabricLabel}</b>{fabricNote && `. ${fabricNote}`}</p>
           </Detail>
           <Detail title="Delivery"><p>{shippingEta} Cash on Delivery is available in all 64 districts.</p></Detail>
           <Detail title="Returns"><p>{returnsNote}</p></Detail>
+        </div>
+      </div>
+
+      <div aria-hidden={!showBar} className={`fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-bone/95 px-4 py-3 backdrop-blur transition-transform duration-300 lg:hidden ${showBar ? "translate-y-0" : "translate-y-full"}`}>
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold">{p.name}</p>
+            <p className="text-sm text-muted">{color?.label}{size ? ` · ${size.label}` : " · Choose a size"}</p>
+          </div>
+          <button onClick={addToCart} tabIndex={showBar ? 0 : -1} className="btn btn-signal shrink-0 !px-5">Add · {formatTaka(unit * qty)}</button>
         </div>
       </div>
     </div>

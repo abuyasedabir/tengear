@@ -1,6 +1,7 @@
 import { AddedToast } from "@/components/AddedToast";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
+import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { CartProvider } from "@/lib/cart";
 import { getSettings } from "@/lib/store";
 
@@ -15,6 +16,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <main>{children}</main>
       <Footer settings={settings} />
       <AddedToast />
+      <WhatsAppButton number={settings.store.whatsapp} />
     </CartProvider>
   );
 }

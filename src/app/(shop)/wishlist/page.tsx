@@ -52,7 +52,7 @@ export default function WishlistPage() {
               </Link>
               <WishButton id={p.id} name={p.name} className="absolute right-2 top-2" />
             </div>
-            <div className="mt-3 flex justify-between gap-3 text-[0.95rem] font-semibold">
+            <div className="mt-3 flex justify-between gap-3 text-base font-semibold">
               <Link href={`/product/${p.slug}`} className="min-w-0 truncate hover:underline">{p.name}</Link>
               <span className="shrink-0">{formatTaka(p.price)}</span>
             </div>

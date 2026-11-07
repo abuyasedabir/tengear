@@ -62,6 +62,7 @@ export default async function ProductPage({ params }: Props) {
         styleLabel={style?.label ?? ""}
         shippingEta={settings.shipping.eta}
         returnsNote={settings.policies.returns}
+        whatsapp={settings.store.whatsapp}
       />
 
       {related.length > 0 && (

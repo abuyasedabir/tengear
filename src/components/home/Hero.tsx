@@ -74,7 +74,7 @@ export function Hero({ hero, swatches, graphicId }: { hero: StoreSettings["hero"
         </div>
 
         <div className="relative z-30 mt-5 grid items-end gap-5 md:grid-cols-[1fr_auto_1fr]">
-          <p className="max-w-md text-[0.95rem] leading-relaxed text-bone/80">{hero.subhead}</p>
+          <p className="max-w-lg text-base leading-relaxed text-bone/85 lg:text-lg">{hero.subhead}</p>
           <div className="flex items-center justify-start gap-2 md:justify-center" role="group" aria-label="Preview shirt colour">
             {swatches.map((c, i) => (
               <button

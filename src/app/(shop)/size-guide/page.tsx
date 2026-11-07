@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { HowToMeasure } from "@/components/SizeGuide";
 import { getOptions } from "@/lib/store";
 
 export const revalidate = 300;
@@ -10,6 +11,8 @@ export default async function SizeGuidePage() {
     <div className="wrap py-10 md:py-16">
       <h1 className="display text-[clamp(4rem,12vw,11rem)]">Size guide</h1>
       <p className="mt-4 max-w-lg text-muted">Measure a T-shirt you already love, lay it flat, and compare it to the table below.</p>
+
+      <div className="mt-10 max-w-3xl bg-bone-2 p-5 md:p-7"><h2 className="mb-4 text-xl font-bold">How to measure</h2><HowToMeasure /></div>
 
       <div className="mt-10 max-w-3xl overflow-x-auto">
         <table className="w-full text-left">

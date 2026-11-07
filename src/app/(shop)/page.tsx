@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
 import { DesignTeaser } from "@/components/home/DesignTeaser";
+import { ProductTabs } from "@/components/home/ProductTabs";
 import { Hero } from "@/components/home/Hero";
 import { IconArrow, IconStar } from "@/components/icons";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductTee } from "@/components/Tee";
+import { TrustBar } from "@/components/TrustBar";
 import { contrastColor } from "@/lib/design";
 import { getBanners, getCollections, getGraphics, getOptions, getProducts, getSettings, getSocialPosts, getTestimonials } from "@/lib/store";
 
@@ -24,9 +26,9 @@ export default async function HomePage() {
     getOptions(),
     getGraphics(),
     getCollections(),
-    getProducts({ flag: "featured", limit: 6 }),
+    getProducts({ flag: "featured", limit: 8 }),
     getProducts({ flag: "bestseller", limit: 8 }),
-    getProducts({ flag: "new", limit: 4 }),
+    getProducts({ flag: "new", limit: 8 }),
     getBanners(),
     getTestimonials(),
     getSocialPosts(),
@@ -56,6 +58,8 @@ export default async function HomePage() {
         </div>
       </div>
 
+      <TrustBar />
+
       {/* Brand photography */}
       <section className="grid bg-ink text-bone md:grid-cols-2">
         <div className="relative min-h-[420px] md:min-h-[720px]">
@@ -69,6 +73,16 @@ export default async function HomePage() {
           <Link href="/shop" className="btn btn-line-light mt-8 self-start">Shop the collection <IconArrow /></Link>
         </div>
       </section>
+
+      <ProductTabs
+        tabs={[
+          { key: "new", label: "New arrivals", href: "/shop?flag=new", cards: newest.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />) },
+          { key: "best", label: "Best sellers", href: "/shop?flag=bestseller", cards: bestsellers.map((p) => <ProductCard key={p.id} product={p} />) },
+          { key: "featured", label: "Featured", href: "/shop?flag=featured", cards: featured.map((p) => <ProductCard key={p.id} product={p} />) },
+        ]}
+      />
+
+      <DesignTeaser swatches={swatches.slice(0, 7)} />
 
       {/* Collections */}
       <section className="wrap py-16 md:py-24">
@@ -100,17 +114,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <DesignTeaser swatches={swatches.slice(0, 7)} />
-
-      {/* Best sellers */}
-      <section className="py-16 md:py-24">
-        <div className="wrap"><Heading eyebrow="Most wanted" title="Best sellers" href="/shop?flag=bestseller" cta="See them all" /></div>
-        <div className="no-scrollbar rail mt-8 flex snap-x gap-3 overflow-x-auto">
-          {bestsellers.map((p) => (
-            <div key={p.id} className="w-[72vw] shrink-0 snap-start sm:w-[40vw] lg:w-[24vw] 2xl:w-[400px]"><ProductCard product={p} /></div>
-          ))}
-        </div>
-      </section>
 
       {/* Promotional banner */}
       {banner && (
@@ -126,23 +129,6 @@ export default async function HomePage() {
               {banner.subtitle && <p className="mt-4 max-w-xl opacity-90">{banner.subtitle}</p>}
             </div>
             {banner.ctaLabel && <Link href={banner.ctaHref} className="btn shrink-0 bg-ink text-bone hover:bg-bone hover:text-ink">{banner.ctaLabel} <IconArrow /></Link>}
-          </div>
-        </section>
-      )}
-
-      {/* New arrivals + Featured */}
-      <section className="wrap py-16 md:py-24">
-        <Heading eyebrow="Just landed" title="New arrivals" href="/shop?flag=new" cta="Shop new" />
-        <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
-          {newest.map((p) => <div key={p.id} className="reveal"><ProductCard product={p} /></div>)}
-        </div>
-      </section>
-
-      {featured.length > 0 && (
-        <section className="wrap pb-16 md:pb-24">
-          <Heading eyebrow="Staff picks" title="Featured" href="/shop?flag=featured" cta="See all" />
-          <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3">
-            {featured.slice(0, 3).map((p) => <div key={p.id} className="reveal"><ProductCard product={p} /></div>)}
           </div>
         </section>
       )}
