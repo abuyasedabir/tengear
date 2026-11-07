@@ -61,6 +61,7 @@ export default async function ProductPage({ params }: Props) {
         fabricNote={fabric?.value ?? ""}
         styleLabel={style?.label ?? ""}
         shippingEta={settings.shipping.eta}
+        shipping={settings.shipping}
         returnsNote={settings.policies.returns}
         whatsapp={settings.store.whatsapp}
       />

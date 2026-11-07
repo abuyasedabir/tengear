@@ -4,10 +4,10 @@ import { MobileTabBar } from "@/components/MobileTabBar";
 import { Nav } from "@/components/Nav";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { CartProvider } from "@/lib/cart";
-import { getSettings } from "@/lib/store";
+import { getCategories, getCollections, getSettings } from "@/lib/store";
 
 export default async function ShopLayout({ children }: { children: React.ReactNode }) {
-  const settings = await getSettings();
+  const [settings, categories, collections] = await Promise.all([getSettings(), getCategories(), getCollections()]);
   return (
     <CartProvider>
       {settings.announcement.active && settings.announcement.text && (
@@ -20,7 +20,11 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <WhatsAppButton number={settings.store.whatsapp} />
       {/* Room so the phone tab bar never covers the end of the page */}
       <div aria-hidden="true" className="h-[calc(68px+env(safe-area-inset-bottom))] lg:hidden" />
-      <MobileTabBar whatsapp={settings.store.whatsapp} />
+      <MobileTabBar
+        whatsapp={settings.store.whatsapp}
+        categories={categories.map((c) => ({ slug: c.slug, name: c.name }))}
+        collections={collections.map((c) => ({ slug: c.slug, name: c.name }))}
+      />
     </CartProvider>
   );
 }

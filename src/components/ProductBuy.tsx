@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { formatTaka } from "@/lib/bd";
 import { useCart } from "@/lib/cart";
@@ -9,7 +10,7 @@ import type { ProductView } from "@/lib/store";
 import { ProductTee } from "./Tee";
 import { SizeGuideButton } from "./SizeGuide";
 import { TrustBar } from "./TrustBar";
-import { IconArrow, IconClose, IconExpand, IconHeart } from "./icons";
+import { IconArrow, IconClose, IconExpand, IconHeart, IconTruck } from "./icons";
 
 type SizeOption = { key: string; label: string; priceDelta: number; value: string };
 type Slide = { kind: "photo"; src: string } | { kind: "tee"; side: "front" | "back"; zoom?: boolean };
@@ -21,11 +22,13 @@ export function ProductBuy(props: {
   fabricNote: string;
   styleLabel: string;
   shippingEta: string;
+  shipping?: { kushtia: number; dhaka: number; outside: number; freeAbove: number };
   returnsNote: string;
   whatsapp?: string;
 }) {
-  const { product: p, sizes, fabricLabel, fabricNote, styleLabel, shippingEta, returnsNote, whatsapp } = props;
-  const { add, wishlist, toggleWish } = useCart();
+  const { product: p, sizes, fabricLabel, fabricNote, styleLabel, shippingEta, shipping, returnsNote, whatsapp } = props;
+  const { add, wishlist, toggleWish, dismissAdded } = useCart();
+  const router = useRouter();
   const [color, setColor] = useState(p.swatches[0]);
   const [sizeKey, setSizeKey] = useState("");
   const [qty, setQty] = useState(1);
@@ -66,7 +69,7 @@ export function ProductBuy(props: {
     if (!size || !color) {
       setSizeError(true);
       sizeBlock.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
+      return false;
     }
     add({
       key: `p${p.id}-${color.key}-${size.key}`,
@@ -84,6 +87,14 @@ export function ProductBuy(props: {
       art: p.art,
       image: p.images[0],
     });
+    return true;
+  }
+
+  /** Straight to checkout, for shoppers who already know what they want. */
+  function buyNow() {
+    if (!addToCart()) return;
+    dismissAdded();
+    router.push("/checkout");
   }
 
   const art = p.art.front ?? p.art.back;
@@ -183,6 +194,7 @@ export function ProductBuy(props: {
             <IconHeart className="h-5 w-5" filled={wished} />
           </button>
         </div>
+        <button onClick={buyNow} className="btn btn-ink mt-2 w-full">Buy now · Cash on Delivery</button>
 
         {hasArt && <Link href={`/studio?product=${p.slug}&color=${color?.key ?? ""}`} className="group mt-3 flex items-center justify-between gap-3 bg-bottle px-4 py-3 text-bone transition-colors hover:bg-ink">
           <span><b>Make it yours.</b> <span className="text-sm text-bone/80">Open this design in the studio and add your name.</span></span>
@@ -190,6 +202,24 @@ export function ProductBuy(props: {
         </Link>}
 
         <TrustBar compact />
+
+        {shipping && (
+          <div className="mt-5 rounded-2xl bg-bone-2 p-4">
+            <p className="flex items-center gap-2 font-bold"><IconTruck className="h-5 w-5" /> Delivery charge <span className="font-bangla text-sm font-semibold text-muted">· ডেলিভারি চার্জ</span></p>
+            <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
+              {([["Kushtia", "কুষ্টিয়া", shipping.kushtia], ["Dhaka", "ঢাকা", shipping.dhaka], ["Other districts", "অন্যান্য জেলা", shipping.outside]] as const).map(([en, bn, fee]) => (
+                <div key={en} className="rounded-xl bg-bone px-2 py-2.5">
+                  <dt className="text-xs font-semibold leading-tight text-muted">{en}<span className="font-bangla block">{bn}</span></dt>
+                  <dd className="mt-1 text-lg font-bold">{formatTaka(fee)}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-3 text-sm text-muted">
+              {shipping.freeAbove > 0 && <>Free delivery on orders over {formatTaka(shipping.freeAbove)}. </>}
+              Pay cash to the delivery person when your parcel arrives. <span className="font-bangla">পণ্য হাতে পেয়ে টাকা দিন।</span>
+            </p>
+          </div>
+        )}
 
         <div className="mt-6 divide-y divide-ink/15 border-y border-ink/15 text-sm">
           <Detail title="Fabric and fit" open>
