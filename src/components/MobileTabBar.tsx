@@ -3,87 +3,79 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/cart";
-import { IconBag, IconGrid, IconHeart, IconHome, IconShirt, IconWhatsApp } from "./icons";
+import { LogoMark } from "./Logo";
+import { IconBag, IconWhatsApp } from "./icons";
 
-/** App-style tab bar for phones: the main places are always one thumb-tap away. */
+const IconCategories = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" className={className} aria-hidden="true"><path d="M4 7h10M4 12h16M4 17h7" /></svg>
+);
+const IconUser = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className} aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" strokeLinecap="round" /></svg>
+);
+
+/** App-style tab bar for phones, with the TenGear mark as the home button in the middle. */
 export function MobileTabBar({ whatsapp }: { whatsapp: string }) {
   const pathname = usePathname();
-  const { count, wishlist, ready } = useCart();
+  const { count, ready } = useCart();
   const digits = whatsapp.replace(/\D/g, "");
+  const homeActive = pathname === "/";
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const tab = "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 pt-1.5 text-[12px] font-semibold leading-none transition-colors";
-  const tone = (on: boolean) => (on ? "text-ink" : "text-ink/45 active:text-ink");
-  const marker = (on: boolean) => on && <span className="absolute left-1/2 top-0 h-[3px] w-8 -translate-x-1/2 rounded-b-full bg-signal" />;
-
-  const items = [
-    { href: "/", label: "Home", icon: IconHome },
-    { href: "/shop", label: "Shop", icon: IconGrid },
-  ];
+  const tab = "relative flex min-w-0 flex-1 flex-col items-center justify-end gap-1 pb-2.5 text-[12.5px] font-bold leading-none transition-colors";
+  const tone = (href: string) => (pathname.startsWith(href) ? "text-signal" : "text-bone/75 active:text-bone");
 
   return (
     <nav
       aria-label="Quick links"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-ink/10 bg-bone/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_24px_rgba(11,20,17,0.08)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-bone/10 bg-ink pb-[env(safe-area-inset-bottom)] text-bone shadow-[0_-8px_28px_rgba(11,20,17,0.25)] lg:hidden"
     >
-      <div className="mx-auto flex h-16 max-w-xl items-stretch">
-        {items.map(({ href, label, icon: Icon }) => {
-          const on = isActive(href);
-          return (
-            <Link key={href} href={href} aria-current={on ? "page" : undefined} className={`${tab} ${tone(on)}`}>
-              {marker(on)}
-              <Icon className="h-6 w-6" />
-              {label}
-            </Link>
-          );
-        })}
-
-        {/* The studio is what makes TenGear different, so it gets the big button */}
-        <Link href="/studio" aria-current={isActive("/studio") ? "page" : undefined} className={`${tab} text-ink`}>
-          <span className={`-mt-7 flex h-14 w-14 items-center justify-center rounded-full border-4 border-bone bg-signal text-ink shadow-lg transition-transform active:scale-95 ${isActive("/studio") ? "ring-2 ring-ink" : ""}`}>
-            <IconShirt className="h-7 w-7" />
-          </span>
-          Design
+      <div className="mx-auto flex h-[68px] max-w-xl items-stretch px-1">
+        <Link href="/shop" className={`${tab} ${tone("/shop")}`}>
+          <IconCategories className="h-7 w-7" />
+          Categories
         </Link>
 
-        <Link href="/cart" aria-current={isActive("/cart") ? "page" : undefined} aria-label={`Cart, ${count} items`} className={`${tab} ${tone(isActive("/cart"))}`}>
-          {marker(isActive("/cart"))}
+        <Link href="/cart" aria-label={`Cart, ${count} items`} className={`${tab} ${tone("/cart")}`}>
           <span className="relative">
-            <IconBag className="h-6 w-6" />
-            {ready && count > 0 && <Count n={count} />}
+            <IconBag className="h-7 w-7" />
+            {ready && count > 0 && (
+              <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-signal px-1 text-[11px] font-bold text-ink">{count}</span>
+            )}
           </span>
           Cart
         </Link>
 
+        {/* Home: the T mark, lifted out of the bar inside an orange ring */}
+        <Link href="/" aria-label="Home" aria-current={homeActive ? "page" : undefined} className={`${tab} text-bone`}>
+          <span className="relative -mt-9 mb-0.5 flex h-[66px] w-[66px] items-center justify-center rounded-full bg-ink transition-transform active:scale-95">
+            <svg viewBox="0 0 66 66" className={`absolute inset-0 h-full w-full -rotate-[70deg] transition-transform duration-700 ${homeActive ? "rotate-[110deg]" : ""}`} aria-hidden="true">
+              <circle cx="33" cy="33" r="30" fill="none" stroke="var(--color-bone)" strokeOpacity="0.15" strokeWidth="4" />
+              <circle cx="33" cy="33" r="30" fill="none" stroke="var(--color-signal)" strokeWidth="4" strokeLinecap="round" strokeDasharray="141 189" />
+            </svg>
+            <span className="flex h-[50px] w-[50px] items-center justify-center rounded-full bg-bone">
+              <LogoMark className="h-6 w-6 text-ink" />
+            </span>
+          </span>
+          <span className={`text-[14px] ${homeActive ? "text-signal" : ""}`}>Home</span>
+        </Link>
+
         {digits ? (
-          <a
-            href={`https://wa.me/${digits}?text=${encodeURIComponent("Hi TenGear, I have a question about an order.")}`}
-            target="_blank"
-            rel="noopener"
-            className={`${tab} text-ink/45 active:text-ink`}
-          >
-            <IconWhatsApp className="h-6 w-6 text-[#1faa53]" />
-            Chat
+          <a href={`https://wa.me/${digits}?text=${encodeURIComponent("Hi TenGear, I have a question about an order.")}`} target="_blank" rel="noopener" className={`${tab} text-bone/75 active:text-bone`}>
+            <IconWhatsApp className="h-7 w-7" />
+            WhatsApp
           </a>
         ) : (
-          <Link href="/wishlist" aria-current={isActive("/wishlist") ? "page" : undefined} aria-label={`Wishlist, ${wishlist.length} items`} className={`${tab} ${tone(isActive("/wishlist"))}`}>
-            {marker(isActive("/wishlist"))}
-            <span className="relative">
-              <IconHeart className="h-6 w-6" />
-              {ready && wishlist.length > 0 && <Count n={wishlist.length} />}
-            </span>
-            Wishlist
+          <Link href="/contact" className={`${tab} ${tone("/contact")}`}>
+            <IconWhatsApp className="h-7 w-7" />
+            WhatsApp
           </Link>
         )}
+
+        {/* No customer logins: orders are looked up by order number and phone */}
+        <Link href="/track" className={`${tab} ${tone("/track")}`}>
+          <IconUser className="h-7 w-7" />
+          My Orders
+        </Link>
       </div>
     </nav>
-  );
-}
-
-function Count({ n }: { n: number }) {
-  return (
-    <span className="absolute -right-2.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-signal px-1 text-[11px] font-bold text-ink">
-      {n}
-    </span>
   );
 }
