@@ -50,7 +50,7 @@ export function MobileTabBar({ whatsapp, categories, collections }: { whatsapp: 
 
       <nav
         aria-label="Quick links"
-        className="fixed inset-x-0 bottom-0 z-[60] bg-signal pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-4px_14px_rgba(0,0,0,0.12)] lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-[60] border-t border-white/50 bg-[linear-gradient(180deg,rgb(176_214_165/0.94),rgb(156_200_143/0.97))] pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-6px_20px_rgba(16,40,20,0.15)] backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto flex h-[76px] max-w-xl items-stretch px-1">
           <button type="button" onClick={() => setSheet((s) => (s === "browse" ? null : "browse"))} aria-expanded={sheet === "browse"} className={tab}>
@@ -78,7 +78,7 @@ export function MobileTabBar({ whatsapp, categories, collections }: { whatsapp: 
               <svg viewBox="0 0 74 74" className={`absolute inset-0 h-full w-full -rotate-90 transition-transform duration-700 ${homeActive ? "rotate-[270deg]" : ""}`} aria-hidden="true">
                 <circle cx="37" cy="37" r="34" fill="none" stroke="var(--color-leaf)" strokeWidth="5" strokeDasharray="160 214" />
               </svg>
-              <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[#111]">
+              <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-[radial-gradient(circle_at_35%_30%,#333,#0a0a0a)] shadow-[0_4px_12px_rgb(0_0_0/0.35)]">
                 <LogoMark className="h-7 w-7 text-white" />
               </span>
             </span>

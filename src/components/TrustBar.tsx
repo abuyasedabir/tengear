@@ -18,7 +18,7 @@ export function TrustBar({ compact = false }: { compact?: boolean }) {
       <ul className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
         {items.map(({ icon: Icon, title, body }) => (
           <li key={title} className="flex items-start gap-2.5">
-            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-signal-2" />
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-pale text-leaf"><Icon className="h-[18px] w-[18px]" /></span>
             <span><b className="block">{title}</b><span className="text-ink/70">{body}</span></span>
           </li>
         ))}
@@ -27,11 +27,11 @@ export function TrustBar({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <section aria-label="Why shop with TenGear" className="border-b border-ink/10 bg-bone">
-      <ul className="wrap grid grid-cols-2 gap-x-4 gap-y-6 py-8 md:py-10 lg:grid-cols-4">
+    <section aria-label="Why shop with TenGear" className="py-6 md:py-10">
+      <ul className="wrap grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {items.map(({ icon: Icon, title, body, href }) => (
-          <li key={title} className="flex items-start gap-3 md:gap-4">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ink text-signal md:h-12 md:w-12">
+          <li key={title} className="flex flex-col items-start gap-3 rounded-2xl bg-bone-2 p-4 transition-shadow hover:shadow-[var(--shadow-soft)] sm:flex-row md:gap-4 md:p-5">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-leaf text-white shadow-[0_4px_10px_rgb(47_101_52/0.35)] md:h-12 md:w-12">
               <Icon className="h-6 w-6" />
             </span>
             <span>

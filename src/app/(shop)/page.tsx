@@ -66,7 +66,7 @@ export default async function HomePage() {
           <Heading title="Collections" href="/shop" cta="All products" />
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {collectionTiles.map(({ collection, lead }) => (
-              <Link key={collection.id} href={`/shop?collection=${collection.slug}`} className="group relative flex min-h-[360px] overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#9b98b5,#56536f)] text-white shadow-[0_6px_16px_rgba(0,0,0,0.2)] md:min-h-[460px]">
+              <Link key={collection.id} href={`/shop?collection=${collection.slug}`} className="reveal group relative flex min-h-[360px] overflow-hidden rounded-3xl bg-[linear-gradient(160deg,#9b98b5,#56536f)] text-white shadow-[var(--shadow-soft)] transition-shadow duration-500 hover:shadow-[var(--shadow-lift)] md:min-h-[460px]">
                 {lead?.images[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={lead.images[0]} alt={lead.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -112,7 +112,7 @@ export default async function HomePage() {
           <Heading title="Customer reviews" />
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {reviews.slice(0, 6).map((r) => (
-              <figure key={r.id} className="flex flex-col justify-between gap-6 rounded-2xl bg-pale p-6">
+              <figure key={r.id} className="reveal flex flex-col justify-between gap-6 rounded-3xl bg-bone-2 p-6 shadow-[var(--shadow-soft)]">
                 <div>
                   <div className="flex gap-0.5 text-leaf" aria-label={`${r.rating} out of 5 stars`}>
                     {Array.from({ length: 5 }, (_, i) => <IconStar key={i} className={`h-4 w-4 ${i < r.rating ? "" : "opacity-20"}`} />)}
@@ -155,12 +155,12 @@ export default async function HomePage() {
 function Heading({ title, href, cta, external }: { title: string; href?: string; cta?: string; external?: boolean }) {
   return (
     <div className="text-center">
-      <h2 className="mx-auto w-fit min-w-[60%] border-b border-ink/40 px-4 pb-1 text-[22px] md:text-3xl">{title}</h2>
+      <h2 className="title-rule text-[22px] font-semibold md:text-3xl">{title}</h2>
       {href && cta && (
         external ? (
-          <a href={href} target="_blank" rel="noopener" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">{cta} <IconArrow className="h-4 w-4" /></a>
+          <a href={href} target="_blank" rel="noopener" className="mt-3 flex w-fit mx-auto items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">{cta} <IconArrow className="h-4 w-4" /></a>
         ) : (
-          <Link href={href} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">{cta} <IconArrow className="h-4 w-4" /></Link>
+          <Link href={href} className="mt-3 flex w-fit mx-auto items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">{cta} <IconArrow className="h-4 w-4" /></Link>
         )
       )}
     </div>

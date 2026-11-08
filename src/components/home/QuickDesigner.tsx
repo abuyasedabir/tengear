@@ -27,9 +27,10 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
   const href = `/studio?style=${style}&color=${color?.key ?? ""}&side=${side}${design ? `&graphic=${design.id}` : ""}`;
 
   return (
-    <section className="pb-6 pt-8 lg:pt-14">
+    <section className="relative overflow-hidden pb-6 pt-8 lg:pt-14">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(50%_55%_at_50%_38%,var(--color-pale),transparent_75%)] lg:h-[680px]" />
       <h1 className="sr-only">Design your own T-shirt with TenGear</h1>
-      <div className="mx-auto grid max-w-4xl grid-cols-[48px_1fr_128px] items-center gap-1 px-3 sm:grid-cols-[64px_1fr_170px] lg:grid-cols-[90px_1fr_220px] lg:gap-8">
+      <div className="relative mx-auto grid max-w-4xl grid-cols-[48px_1fr_128px] items-center gap-1 px-3 sm:grid-cols-[64px_1fr_170px] lg:grid-cols-[90px_1fr_220px] lg:gap-8">
         <div className="flex flex-col items-center gap-3 lg:gap-4" role="group" aria-label="Shirt colour">
           {swatches.map((c) => (
             <button
@@ -37,13 +38,13 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
               aria-label={c.label}
               aria-pressed={color?.key === c.key}
               onClick={() => setColor(c)}
-              className={`rounded-md border-2 border-[#222] transition-all ${color?.key === c.key ? "h-11 w-11 shadow-[3px_4px_8px_rgba(0,0,0,0.45)] lg:h-14 lg:w-14" : "h-8 w-8 lg:h-10 lg:w-10"}`}
+              className={`rounded-lg border-2 transition-all duration-300 hover:scale-110 ${color?.key === c.key ? "h-11 w-11 border-[#222] shadow-[3px_4px_10px_rgba(0,0,0,0.4)] ring-2 ring-signal ring-offset-2 lg:h-14 lg:w-14" : "h-8 w-8 border-[#222]/70 lg:h-10 lg:w-10"}`}
               style={{ background: c.hex }}
             />
           ))}
         </div>
 
-        <div className="mx-auto w-full max-w-[440px]">
+        <div className="tee-float mx-auto w-full max-w-[440px]">
           <Tee style={style} side={side} color={color?.hex ?? "#111111"} detail className="w-full" title={`${color?.label} ${style === "oversized" ? "drop shoulder" : "half sleeve"} T-shirt${design ? ` with the ${design.name} design` : ""}`}>
             {design && (
               <image
@@ -70,31 +71,32 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
         </div>
       </div>
 
-      <p className="mx-auto mt-8 w-2/3 max-w-md border-b border-ink/30 pb-1 text-center text-[15px] font-medium lg:text-lg">Choose Your Design</p>
-      <div className="no-scrollbar mx-auto mt-4 flex max-w-4xl gap-2 overflow-x-auto px-3 pb-2 lg:justify-center">
+      <p className="relative mt-8 text-center"><span className="title-rule text-[16px] font-semibold lg:text-xl">Choose Your Design</span></p>
+      <div className="no-scrollbar fade-x relative mx-auto mt-4 flex max-w-4xl gap-2 overflow-x-auto px-4 pb-2 lg:justify-center">
         {cats.map((c) => (
-          <button key={c} onClick={() => { setCat(c); setIdx(0); }} aria-pressed={cat === c} className={`shrink-0 rounded-lg px-5 py-2.5 text-[14px] font-semibold transition-colors ${cat === c ? "bg-[#6aa25f] text-white shadow-[0_3px_6px_rgba(0,0,0,0.25)]" : "bg-signal"}`}>
+          <button key={c} onClick={() => { setCat(c); setIdx(0); }} aria-pressed={cat === c} className={`shrink-0 rounded-xl px-5 py-2.5 text-[14px] font-semibold transition-all duration-300 ${cat === c ? "bg-leaf text-white shadow-[0_4px_12px_rgb(47_101_52/0.35)]" : "bg-signal hover:bg-signal-hover"}`}>
             {c}
           </button>
         ))}
       </div>
 
-      <div className="relative mt-3 flex h-48 items-center justify-center gap-4 overflow-hidden bg-[linear-gradient(90deg,#d8d8d8,#111_28%,#111_72%,#d8d8d8)] lg:h-64">
-        <button onClick={() => step(-1)} aria-label="Previous design" className="absolute left-3 z-10 text-4xl text-white lg:left-[12%]">←</button>
+      <div className="relative mt-3 flex h-52 items-center justify-center gap-4 overflow-hidden bg-[linear-gradient(90deg,#e6e6e6,#101310_28%,#101310_72%,#e6e6e6)] shadow-[inset_0_10px_24px_rgb(0_0_0/0.35),inset_0_-10px_24px_rgb(0_0_0/0.35)] lg:h-72">
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-sky/25 blur-3xl lg:h-56 lg:w-56" />
+        <button onClick={() => step(-1)} aria-label="Previous design" className="absolute left-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-2xl text-white backdrop-blur transition-colors hover:bg-white/25 lg:left-[12%]">←</button>
         {[-1, 0, 1].map((o) => {
           const d = inCat[(idx + o + n * 2) % n];
           return d ? (
             <button key={`${o}-${d.id}`} onClick={() => o && step(o)} aria-label={o ? `Show ${d.name}` : d.name} className="shrink-0">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={graphicUrl(d.id, "#ffffff")} alt="" className={`object-contain transition-all ${o === 0 ? "h-32 w-32 lg:h-48 lg:w-48" : "h-20 w-20 opacity-50 lg:h-28 lg:w-28"}`} />
+              <img src={graphicUrl(d.id, "#ffffff")} alt="" className={`relative object-contain transition-all duration-500 ${o === 0 ? "h-32 w-32 drop-shadow-[0_0_18px_rgb(91_200_245/0.45)] lg:h-48 lg:w-48" : "h-20 w-20 opacity-40 hover:opacity-70 lg:h-28 lg:w-28"}`} />
             </button>
           ) : null;
         })}
-        <button onClick={() => step(1)} aria-label="Next design" className="absolute right-3 z-10 text-4xl text-white lg:right-[12%]">→</button>
+        <button onClick={() => step(1)} aria-label="Next design" className="absolute right-3 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-2xl text-white backdrop-blur transition-colors hover:bg-white/25 lg:right-[12%]">→</button>
       </div>
 
       <div className="pt-8 text-center">
-        <Link href={href} className="btn btn-sky !rounded-xl !px-12 !py-2 text-[26px] !font-bold">Confirm</Link>
+        <Link href={href} className="btn btn-sky glow !rounded-2xl !px-14 !py-2.5 text-[26px] !font-bold">Confirm</Link>
         <p className="mt-3 text-sm text-muted">Next, add your name or text, choose a size and order.</p>
       </div>
     </section>

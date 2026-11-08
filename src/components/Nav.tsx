@@ -48,7 +48,7 @@ export function Nav() {
 
   return (
     <header
-      className={`sticky top-0 z-50 bg-bottle text-white transition-shadow duration-300 ${scrolled ? "shadow-[0_6px_12px_rgba(0,0,0,0.28)]" : "shadow-[0_4px_8px_rgba(0,0,0,0.18)]"}`}
+      className={`sticky top-0 z-50 bg-[linear-gradient(180deg,#3f7843,#346638)] text-white transition-shadow duration-300 ${scrolled ? "shadow-[0_6px_12px_rgba(0,0,0,0.28)]" : "shadow-[0_4px_8px_rgba(0,0,0,0.18)]"}`}
     >
       <div className="wrap flex h-[76px] items-center justify-between gap-4 lg:h-24">
         <div className="flex items-center gap-1 lg:hidden">
@@ -69,7 +69,7 @@ export function Nav() {
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href} className="group relative whitespace-nowrap py-2 text-[17px] font-bold xl:text-xl 2xl:text-[22px]">
               {l.label}
-              <span className="absolute inset-x-0 bottom-1 h-px origin-left scale-x-0 bg-current transition-transform duration-300 group-hover:scale-x-100" />
+              <span className="absolute inset-x-0 bottom-0.5 h-[3px] origin-left scale-x-0 rounded-full bg-signal transition-transform duration-300 group-hover:scale-x-100" />
             </Link>
           ))}
         </nav>

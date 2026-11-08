@@ -65,7 +65,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     <div className="wrap py-8 md:py-12">
       <header className="border-b border-ink/15 pb-6">
         <p className="spec text-muted">{products.length} {products.length === 1 ? "style" : "styles"}</p>
-        <h1 className="display mt-2 break-words text-[clamp(3.5rem,10vw,9rem)]">{title}</h1>
+        <h1 className="display mt-2 break-words text-[clamp(2.4rem,6vw,4.75rem)]">{title}</h1>
         {sub && <p className="mt-3 max-w-lg text-muted">{sub}</p>}
       </header>
 
@@ -90,7 +90,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               <FilterGroup title="Size">
                 <div className="flex flex-wrap gap-1.5">
                   {options.sizes.map((s) => (
-                    <Link key={s.key} href={link("size", s.key)} scroll={false} className={`flex h-9 min-w-10 items-center justify-center border px-2 text-sm font-semibold transition-colors ${filters.size === s.key ? "border-ink bg-ink text-bone" : "border-ink/20 hover:border-ink"}`}>{s.label}</Link>
+                    <Link key={s.key} href={link("size", s.key)} scroll={false} className={`flex h-9 min-w-10 items-center justify-center rounded-lg px-2 text-sm font-semibold transition-colors ${filters.size === s.key ? "bg-leaf text-white" : "bg-signal hover:bg-signal-hover"}`}>{s.label}</Link>
                   ))}
                 </div>
               </FilterGroup>
@@ -108,7 +108,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
               const on = (filters.sort ?? "newest") === v;
               const next = new URLSearchParams(current);
               next.set("sort", v);
-              return <Link key={v} href={`/shop?${next}`} scroll={false} className={`shrink-0 border px-3 py-1.5 text-sm transition-colors ${on ? "border-ink bg-ink text-bone" : "border-ink/20 hover:border-ink"}`}>{label}</Link>;
+              return <Link key={v} href={`/shop?${next}`} scroll={false} className={`shrink-0 rounded-full px-4 py-1.5 text-sm font-medium transition-all ${on ? "bg-leaf text-white shadow-[0_3px_10px_rgb(47_101_52/0.3)]" : "bg-bone-2 hover:bg-pale"}`}>{label}</Link>;
             })}
           </div>
 
@@ -143,9 +143,9 @@ function FilterGroup({ title, children }: { title: string; children: React.React
 
 function Chip({ href, on, children }: { href: string; on: boolean; children: React.ReactNode }) {
   return (
-    <Link href={href} scroll={false} aria-current={on} className={`flex items-center justify-between py-1 text-sm transition-colors hover:text-signal ${on ? "font-bold" : ""}`}>
+    <Link href={href} scroll={false} aria-current={on} className={`flex items-center justify-between rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-bone-2 ${on ? "bg-pale font-bold text-leaf" : ""}`}>
       {children}
-      {on && <span className="h-2 w-2 rounded-full bg-signal" />}
+      {on && <span className="h-2 w-2 rounded-full bg-leaf" />}
     </Link>
   );
 }

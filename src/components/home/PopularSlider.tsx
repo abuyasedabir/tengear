@@ -23,8 +23,8 @@ export function PopularSlider({ slides }: { slides: Slide[] }) {
   if (!n) return null;
   return (
     <section className="py-10 lg:py-16" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
-      <h2 className="mx-auto w-2/3 max-w-md border-b border-ink/50 pb-1 text-center text-[20px] lg:text-2xl">All time popular</h2>
-      <div className="relative mt-6 h-[340px] overflow-hidden sm:h-[420px] lg:h-[520px]">
+      <h2 className="text-center"><span className="title-rule text-[22px] font-semibold lg:text-3xl">All time popular</span></h2>
+      <div className="relative mt-8 h-[340px] overflow-hidden sm:h-[420px] lg:h-[520px]">
         {slides.map((s, i) => {
           let o = i - at;
           if (o > n / 2) o -= n;
@@ -35,7 +35,7 @@ export function PopularSlider({ slides }: { slides: Slide[] }) {
               href={`/product/${s.slug}`}
               tabIndex={o === 0 ? 0 : -1}
               aria-hidden={o !== 0}
-              className="absolute top-0 h-full w-[60%] overflow-hidden bg-[linear-gradient(160deg,#9b98b5,#56536f)] shadow-[0_8px_18px_rgba(0,0,0,0.35)] transition-all duration-500 sm:w-[44%] lg:w-[30%]"
+              className="absolute top-0 h-full w-[60%] overflow-hidden rounded-3xl bg-[linear-gradient(160deg,#9b98b5,#56536f)] shadow-[0_14px_30px_rgba(0,0,0,0.28)] transition-all duration-700 ease-[var(--ease-out-soft)] sm:w-[44%] lg:w-[30%]"
               style={{ left: "50%", transform: `translateX(calc(-50% + ${o * 110}%)) scale(${o === 0 ? 1 : 0.86})`, opacity: Math.abs(o) > 1 ? 0 : 1, zIndex: o === 0 ? 2 : 1 }}
             >
               {s.image ? (
@@ -54,7 +54,7 @@ export function PopularSlider({ slides }: { slides: Slide[] }) {
       </div>
       <div className="mt-5 flex justify-center gap-3">
         {slides.map((s, i) => (
-          <button key={s.slug} onClick={() => setAt(i)} aria-label={`Show ${s.name}`} className={`h-3.5 w-3.5 rounded-full transition-colors ${i === at ? "bg-black" : "bg-[#bbb]"}`} />
+          <button key={s.slug} onClick={() => setAt(i)} aria-label={`Show ${s.name}`} className={`h-3 rounded-full transition-all duration-300 ${i === at ? "w-8 bg-leaf" : "w-3 bg-[#c5c5c5] hover:bg-[#999]"}`} />
         ))}
       </div>
     </section>

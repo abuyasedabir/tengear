@@ -32,15 +32,15 @@ export function ProductCard({ product: p, priority }: { product: ProductView; pr
           )}
         </Link>
         <div className="pointer-events-none absolute left-3 top-3 flex flex-col items-start gap-1.5">
-          {p.isNew && <span className="spec bg-ink px-2 py-1 text-bone">New</span>}
-          {onSale && <span className="spec bg-signal px-2 py-1 text-ink">Save {formatTaka(p.compareAt! - p.price)}</span>}
+          {p.isNew && <span className="rounded-full bg-leaf px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-white shadow-sm">New</span>}
+          {onSale && <span className="rounded-full bg-[#e3262c] px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">Save {formatTaka(p.compareAt! - p.price)}</span>}
         </div>
-        <WishButton id={p.id} name={p.name} className="absolute right-2 top-2" />
+        <WishButton id={p.id} name={p.name} className="absolute right-2.5 top-2.5 rounded-full bg-white/90 shadow-sm backdrop-blur" />
       </div>
-      <div className="mt-3 flex items-start justify-between gap-3">
+      <div className="mt-3 flex items-start justify-between gap-3 px-0.5">
         <div className="min-w-0">
           <h3 className="truncate text-base font-semibold leading-snug md:text-[17px]">
-            <Link href={`/product/${p.slug}`} className="underline-offset-4 hover:underline">{p.name}</Link>
+            <Link href={`/product/${p.slug}`} className="transition-colors hover:text-leaf">{p.name}</Link>
           </h3>
           <div className="mt-2 flex items-center gap-1" aria-label={`${p.swatches.length} colours`}>
             {p.swatches.slice(0, 5).map((c) => (
@@ -49,7 +49,7 @@ export function ProductCard({ product: p, priority }: { product: ProductView; pr
           </div>
         </div>
         <div className="shrink-0 text-right text-base font-bold md:text-[17px]">
-          <span className={onSale ? "text-signal-2" : ""}>{formatTaka(p.price)}</span>
+          <span className={onSale ? "text-[#c62828]" : ""}>{formatTaka(p.price)}</span>
           {onSale && <s className="block text-xs font-normal text-muted">{formatTaka(p.compareAt!)}</s>}
         </div>
       </div>
