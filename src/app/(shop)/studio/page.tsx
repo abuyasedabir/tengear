@@ -22,7 +22,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   return (
     <Studio
       options={options}
-      graphics={graphics.map((g) => ({ id: g.id, name: g.name, category: g.category, aspect: g.aspect, imageUrl: g.imageUrl, recolorable: Boolean(g.svg) }))}
+      graphics={graphics.map((g) => ({ id: g.id, name: g.name, category: g.category, aspect: g.aspect, imageUrl: g.imageUrl, recolorable: /(fill|stroke)="currentColor"/.test(g.svg ?? "") }))}
       fees={settings.pricing}
       initial={{
         color: params.color,

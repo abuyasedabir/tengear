@@ -99,7 +99,8 @@ export function teeDefs({ style: s, side, color, uid = "t", detail = false }: Te
   </linearGradient>
   ${
     detail
-      ? `<filter id="tgrain${uid}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 ${light ? 0 : 1}  0 0 0 0 ${light ? 0 : 1}  0 0 0 0 ${light ? 0 : 1}  0 0 0 ${light ? 0.05 : 0.04} 0"/></filter>`
+      ? `<filter id="tgrain${uid}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 ${light ? 0 : 1}  0 0 0 0 ${light ? 0 : 1}  0 0 0 0 ${light ? 0 : 1}  0 0 0 ${light ? 0.07 : 0.06} 0"/></filter>
+      <pattern id="tknit${uid}" width="2.4" height="3" patternUnits="userSpaceOnUse"><path d="M.6 0V3" stroke="${light ? "#000" : "#fff"}" stroke-opacity="${light ? 0.035 : 0.03}" stroke-width=".7"/></pattern>`
       : ""
   }`;
 }
@@ -133,6 +134,8 @@ export function teeBase({ style: s, side, color, uid = "t", shadow = true }: Tee
       <path d="M219 67Q300 88 381 67" fill="none" stroke="${rib}" stroke-width="8" stroke-linecap="round"/>
       <rect x="284" y="79" width="32" height="15" rx="1.5" fill="#F2F0E9"/><rect x="290" y="84" width="20" height="2" fill="#0B1411"/><rect x="294" y="88" width="12" height="1.5" fill="#FF6A1A"/>
       <path d="${line}" fill="none" stroke="${rib}" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="${line}" fill="none" stroke="#000" stroke-opacity="${luminance(color) > 0.55 ? 0.12 : 0.3}" stroke-width="12" stroke-dasharray="1 2.2" stroke-linejoin="round"/>
+      <path d="${line}" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1" transform="translate(0 7)" stroke-linejoin="round"/>
       <path d="${style === "vneck" ? "M205 73L300 196L395 73" : "M205 73Q300 172 395 73"}" fill="none" stroke="#000" stroke-opacity=".2" stroke-width="1.2" stroke-dasharray="4 3"/>`;
   }
 
@@ -178,8 +181,17 @@ export function teeShade({ style: s, side, color, uid = "t", detail = false }: T
     <path d="${sleeve}" fill="#000" fill-opacity="${light ? 0.04 : 0.1}"/>${mirror(`<path d="${sleeve}" fill="#000" fill-opacity="${light ? 0.04 : 0.1}"/>`)}
     <path d="${armSeam}" ${seam} stroke-width="1.6"/>${mirror(`<path d="${armSeam}" ${seam} stroke-width="1.6"/>`)}
     <path d="M${g.hemL} ${g.hemY}Q300 ${g.hemY + 18} ${g.hemR} ${g.hemY}" ${stitch}/>
+    <path d="M${g.hemL} ${g.hemY - 7}Q300 ${g.hemY + 11} ${g.hemR} ${g.hemY - 7}" ${stitch}/>
     <path d="${g.cuff}" ${stitch}/>${mirror(`<path d="${g.cuff}" ${stitch}/>`)}
-    ${detail ? `<rect width="600" height="660" filter="url(#tgrain${uid})"/>` : ""}
+    <path d="${g.cuff}" transform="translate(0 -7)" ${stitch}/>${mirror(`<path d="${g.cuff}" transform="translate(0 -7)" ${stitch}/>`)}
+    <path d="M214 64C190 72 168 84 ${style === "oversized" ? "122 112" : "148 100"}" ${seam} stroke-width="1.2"/>${mirror(`<path d="M214 64C190 72 168 84 ${style === "oversized" ? "122 112" : "148 100"}" ${seam} stroke-width="1.2"/>`)}
+    ${detail ? `<g filter="url(#tblur${uid})" fill="none" stroke-linecap="round">
+      <path d="M${fx(150)} 285C${fx(175)} 330 ${fx(182)} 360 ${fx(176)} 400" stroke="#000" stroke-opacity="${dark * 0.7}" stroke-width="14"/>
+      <path d="M${fx(450)} 285C${fx(425)} 330 ${fx(418)} 360 ${fx(424)} 400" stroke="#000" stroke-opacity="${dark * 0.7}" stroke-width="14"/>
+      <path d="M${fx(240)} 560C${fx(280)} 580 ${fx(330)} 580 ${fx(370)} 560" stroke="#000" stroke-opacity="${dark * 0.5}" stroke-width="12"/>
+      <path d="M${fx(300)} 200C${fx(304)} 260 ${fx(300)} 330 ${fx(296)} 390" stroke="#fff" stroke-opacity="${hi * 0.5}" stroke-width="40"/>
+    </g>` : ""}
+    ${detail ? `<rect width="600" height="660" fill="url(#tknit${uid})"/><rect width="600" height="660" filter="url(#tgrain${uid})"/>` : ""}
   </g>`;
 }
 

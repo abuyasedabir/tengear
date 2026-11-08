@@ -4,18 +4,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { graphicUrl, Tee } from "../Tee";
-import { IconDownload, IconLayers, IconRedo, IconShapes, IconShirt, IconTrash, IconType, IconUndo, IconUpload } from "../icons";
-import { Stage, TextShape } from "./Stage";
+import { IconDownload, IconFlip, IconLayers, IconRedo, IconSearch, IconShapes, IconShirt, IconSparkle, IconTrash, IconType, IconUndo, IconUpload, IconZoom } from "../icons";
+import { LayerBody, TextShape as TextPreview } from "./LayerShape";
+import { TEMPLATES, buildTemplate, type Template } from "./templates";
+import { Stage } from "./Stage";
 import type { ProductArt } from "@/db/schema";
 import { formatTaka } from "@/lib/bd";
 import { useCart, type CartItem } from "@/lib/cart";
-import { FONTS, PRINT_AREA, PRINT_WIDTH_INCHES, contrastColor, type ImageLayer, type Layer, type Side, type TextLayer } from "@/lib/design";
+import { FONTS, PRINT_AREA, PRINT_WIDTH_INCHES, contrastColor, type ImageLayer, type Layer, type PrintEffect, type Side, type TextLayer } from "@/lib/design";
+import { EFFECTS } from "@/lib/effects";
 import { priceCustom, sumLines, type PrintFees } from "@/lib/pricing";
 import { canvasToBlob, prepareAndUpload, renderPreview, uploadBlob } from "@/lib/render";
 import type { Option } from "@/lib/store";
 
 type GraphicItem = { id: number; name: string; category: string; aspect: number; imageUrl: string | null; recolorable: boolean };
-type Tab = "shirt" | "text" | "upload" | "graphics" | "layers";
+type Tab = "shirt" | "ideas" | "text" | "upload" | "graphics" | "layers";
 
 type Props = {
   options: { styles: Option[]; colors: Option[]; sizes: Option[]; fits: Option[]; fabrics: Option[] };
@@ -35,13 +38,14 @@ type Props = {
 
 const TABS: { key: Tab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { key: "shirt", label: "Shirt", icon: IconShirt },
+  { key: "ideas", label: "Ideas", icon: IconSparkle },
   { key: "text", label: "Text", icon: IconType },
-  { key: "upload", label: "Upload", icon: IconUpload },
   { key: "graphics", label: "Graphics", icon: IconShapes },
+  { key: "upload", label: "Upload", icon: IconUpload },
   { key: "layers", label: "Layers", icon: IconLayers },
 ];
 
-const INK_COLORS = ["#111111", "#F7F5EF", "#FF6A1A", "#C92F1E", "#0F4A38", "#1B2A49", "#D49A2A", "#8FB6D1", "#E58FA8", "#7A4FBF"];
+const INK_COLORS = ["#111111", "#F7F5EF", "#C92F1E", "#FF6A1A", "#D49A2A", "#F2C94C", "#2F6534", "#5BC8F5", "#1B2A49", "#E58FA8", "#7A4FBF", "#8A8F94"];
 const DRAFT_KEY = "tg_studio_draft";
 const newId = () => Math.random().toString(36).slice(2, 10);
 
@@ -83,7 +87,8 @@ export function Studio({ options, graphics, fees, initial }: Props) {
   const [qty, setQty] = useState(1);
   const [busy, setBusy] = useState<"" | "cart" | "download">("");
   const [uploading, setUploading] = useState(false);
-  const [message, setMessage] = useState<{ tone: "error" | "warn"; text: string } | null>(null);
+  const [message, setMessage] = useState<{ tone: "error" | "warn" | "info"; text: string } | null>(null);
+  const [zoom, setZoom] = useState(false);
   const [editKey, setEditKey] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -290,6 +295,16 @@ export function Studio({ options, graphics, fees, initial }: Props) {
     });
   }
 
+  function applyTemplate(tpl: Template) {
+    const byName = new Map(graphics.map((g) => [g.name, g]));
+    const next = buildTemplate(tpl, { ink, g: (name) => byName.get(name), graphicSrc: (g, color) => graphicUrl(g.id, color) }, newId);
+    setLayers(next);
+    commit(next);
+    setSelectedId(null);
+    setSide(next.some((l) => l.side === "front") ? "front" : "back");
+    setMessage({ tone: "info", text: `${tpl.name} added. Tap any word on the shirt to change it, or press Undo to go back.` });
+  }
+
   async function onUpload(files: FileList | null) {
     const file = files?.[0];
     if (!file) return;
@@ -417,7 +432,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
         {/* Tabs */}
         <nav aria-label="Studio tools" className="no-scrollbar order-2 flex overflow-x-auto bg-ink text-bone lg:order-none lg:flex-col">
           {TABS.map(({ key, label, icon: Icon }) => (
-            <button key={key} onClick={() => setTab(key)} aria-current={tab === key} className={`flex min-h-16 min-w-[20%] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors lg:min-h-20 lg:flex-none ${tab === key ? "bg-signal text-ink" : "hover:bg-ink-2"}`}>
+            <button key={key} onClick={() => setTab(key)} aria-current={tab === key} className={`flex min-h-16 min-w-[16.66%] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors lg:min-h-20 lg:flex-none ${tab === key ? "bg-signal text-ink" : "hover:bg-ink-2"}`}>
               <Icon className="h-5 w-5" /> {label}
               {key === "layers" && layers.length > 0 && <span className="sr-only">({layers.length})</span>}
             </button>
@@ -427,6 +442,16 @@ export function Studio({ options, graphics, fees, initial }: Props) {
         {/* Tool panel */}
         <section aria-label={tab} className="order-3 overflow-y-auto bg-bone p-4 lg:order-none lg:border-r lg:border-ink/10">
           {tab === "shirt" && <ShirtPanel options={options} config={config} setConfig={setConfig} setShirtColor={setShirtColor} />}
+          {tab === "ideas" && (
+            <IdeasPanel
+              graphics={graphics}
+              style={config.style}
+              colorHex={colorHex}
+              ink={ink}
+              hasDesign={layers.length > 0}
+              onPick={applyTemplate}
+            />
+          )}
           {tab === "text" && (
             <TextPanel
               selected={selected?.type === "text" ? selected : null}
@@ -448,6 +473,8 @@ export function Studio({ options, graphics, fees, initial }: Props) {
           {tab === "graphics" && (
             <GraphicsPanel
               graphics={graphics}
+              colorHex={colorHex}
+              ink={ink}
               onPick={addGraphic}
               selected={selected?.type === "image" ? selected : null}
               onEdit={editLayer}
@@ -471,21 +498,23 @@ export function Studio({ options, graphics, fees, initial }: Props) {
         </section>
 
         {/* Stage */}
-        <section aria-label="Live preview" className="relative order-1 flex h-[58svh] min-h-[380px] flex-col lg:order-none lg:h-auto">
+        <section aria-label="Live preview" className="relative order-1 flex h-[58svh] min-h-[380px] flex-col overflow-hidden bg-[radial-gradient(62%_56%_at_50%_44%,#ffffff_0%,#f1f6ef_52%,#dde8d9_100%)] lg:order-none lg:h-auto">
           <div className="absolute inset-x-3 top-3 z-10 flex items-start justify-between">
             <div className="flex gap-1">
-              <button onClick={undo} disabled={past.length === 0} aria-label="Undo" title="Undo" className="flex h-10 w-10 items-center justify-center bg-bone disabled:opacity-40"><IconUndo className="h-5 w-5" /></button>
-              <button onClick={redo} disabled={future.length === 0} aria-label="Redo" title="Redo" className="flex h-10 w-10 items-center justify-center bg-bone disabled:opacity-40"><IconRedo className="h-5 w-5" /></button>
+              <button onClick={undo} disabled={past.length === 0} aria-label="Undo" title="Undo" className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconUndo className="h-5 w-5" /></button>
+              <button onClick={redo} disabled={future.length === 0} aria-label="Redo" title="Redo" className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconRedo className="h-5 w-5" /></button>
             </div>
             <div className="flex gap-1">
               {selected && (
-                <button onClick={() => removeLayer(selected.id)} className="flex h-10 items-center gap-1.5 bg-bone px-3 text-sm font-semibold text-signal-2"><IconTrash className="h-4 w-4" /> Remove</button>
+                <button onClick={() => removeLayer(selected.id)} className="flex h-10 items-center gap-1.5 rounded-lg bg-white/90 px-3 text-sm font-semibold text-[#c0392b] shadow-sm"><IconTrash className="h-4 w-4" /> Remove</button>
               )}
-              <button onClick={download} disabled={busy !== ""} aria-label="Download a preview image" title="Download a preview image" className="flex h-10 w-10 items-center justify-center bg-bone disabled:opacity-40"><IconDownload className="h-5 w-5" /></button>
+              <button onClick={() => setZoom((z) => !z)} aria-pressed={zoom} aria-label={zoom ? "Zoom out" : "Zoom in on the print"} title={zoom ? "Zoom out" : "Zoom in"} className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm transition-colors ${zoom ? "bg-leaf text-white" : "bg-white/90 hover:bg-white"}`}><IconZoom className="h-5 w-5" /></button>
+              <button onClick={download} disabled={busy !== ""} aria-label="Download a preview image" title="Download a preview image" className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconDownload className="h-5 w-5" /></button>
             </div>
           </div>
 
-          <div className="min-h-0 flex-1 p-3 pt-14">
+          <div aria-hidden="true" className="pointer-events-none absolute bottom-[7%] left-1/2 h-8 w-[46%] -translate-x-1/2 rounded-[50%] bg-black/15 blur-xl" />
+          <div className="min-h-0 flex-1 p-3 pt-14 transition-transform duration-500 ease-[var(--ease-out-soft)]" style={{ transform: zoom ? "scale(1.65)" : undefined, transformOrigin: side === "front" ? "50% 52%" : "50% 50%" }}>
             <Stage
               style={config.style}
               side={side}
@@ -499,13 +528,13 @@ export function Studio({ options, graphics, fees, initial }: Props) {
           </div>
 
           <div className="absolute bottom-3 left-3 z-10 flex items-end gap-2">
-            <button onClick={() => { setSide(otherSide); setSelectedId(null); }} aria-label={`Show the ${otherSide}`} className="group w-20 bg-bone p-1 transition-transform hover:-translate-y-0.5">
+            <button onClick={() => { setSide(otherSide); setSelectedId(null); }} aria-label={`Show the ${otherSide}`} className="group w-20 rounded-xl bg-white/90 p-1 shadow-md transition-transform hover:-translate-y-0.5">
               <Tee style={config.style} side={otherSide} color={colorHex} shadow={false} className="h-auto w-full">
                 {otherLayers.length > 0 && (
                   <g>
                     {otherLayers.map((l) => (
                       <g key={l.id} transform={`translate(${l.x} ${l.y}) rotate(${l.rotation})`}>
-                        {l.type === "text" ? <TextShape layer={l} /> : <image href={l.src} x={-l.w / 2} y={-(l.w * l.aspect) / 2} width={l.w} height={l.w * l.aspect} preserveAspectRatio="none" />}
+                        <LayerBody layer={l} />
                       </g>
                     ))}
                   </g>
@@ -514,7 +543,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
               <span className="spec block text-center">{otherSide}</span>
             </button>
           </div>
-          <p className="spec absolute bottom-4 right-3 z-10 rounded-sm bg-bone px-2 py-1">{side}</p>
+          <p className="spec absolute bottom-4 right-3 z-10 rounded-full bg-white/90 px-3 py-1 shadow-sm">{side}</p>
         </section>
 
         {/* Summary */}
@@ -523,7 +552,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
           <h1 className="display mt-1 text-3xl md:text-4xl">{editKey ? "Editing design" : initial.product ? `Your ${initial.product.name}` : "Design studio"}</h1>
 
           {message && (
-            <p role="alert" className={`mt-3 p-3 text-sm font-medium ${message.tone === "error" ? "bg-signal/10 text-signal-2" : "bg-[#d49a2a]/20"}`}>{message.text}</p>
+            <p role="alert" className={`mt-3 rounded-lg p-3 text-sm font-medium ${message.tone === "error" ? "bg-[#c0392b]/10 text-[#9b2c1f]" : message.tone === "info" ? "bg-pale text-leaf" : "bg-[#d49a2a]/20"}`}>{message.text}</p>
           )}
 
           <dl className="mt-4 space-y-1.5 border-t border-ink/15 pt-3 text-sm" aria-live="polite">
@@ -570,7 +599,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
 /* ---------- Panels ---------- */
 
 function PanelTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="display mb-4 text-3xl">{children}</h2>;
+  return <h2 className="display mb-4 text-2xl">{children}</h2>;
 }
 
 function ShirtPanel({ options, config, setConfig, setShirtColor }: {
@@ -651,7 +680,7 @@ function Slider({ label, value, min, max, onChange, unit = "" }: { label: string
   return (
     <label className="mb-3 block text-sm">
       <span className="mb-1 flex justify-between font-semibold">{label}<span className="font-normal text-muted">{value}{unit}</span></span>
-      <input type="range" value={value} min={min} max={max} onChange={(e) => onChange(Number(e.target.value))} className="h-6 w-full accent-[#FF6A1A]" />
+      <input type="range" value={value} min={min} max={max} onChange={(e) => onChange(Number(e.target.value))} className="h-6 w-full accent-[#2f6534]" />
     </label>
   );
 }
@@ -666,11 +695,72 @@ function PlacementRow({ placements, layer, onEdit }: { placements: { label: stri
             onClick={() => onEdit(layer.id, layer.type === "text"
               ? { x: p.x, y: p.y, rotation: 0, size: p.w < 100 ? 16 : layer.size }
               : { x: p.x, y: p.y, rotation: 0, w: p.w })}
-            className="border border-bone-3 p-2 text-xs font-semibold transition-colors hover:border-ink"
+            className="rounded-lg border border-bone-3 bg-white p-2 text-xs font-semibold transition-colors hover:border-leaf hover:bg-pale"
           >{p.label}</button>
         ))}
       </div>
     </Group>
+  );
+}
+
+/** Quick looks for a text layer; each preview is drawn with the layer's own font. */
+const TEXT_LOOKS: { label: string; patch: (l: TextLayer) => Partial<TextLayer> }[] = [
+  { label: "Plain", patch: () => ({ curve: 0, outline: 0, shadow: false }) },
+  { label: "Arch", patch: () => ({ curve: 38 }) },
+  { label: "Smile", patch: () => ({ curve: -38 }) },
+  { label: "Outline", patch: (l) => ({ outline: 3, outlineColor: outlineFor(l.color) }) },
+  { label: "Shadow", patch: () => ({ shadow: true, shadowColor: "#C92F1E" }) },
+  { label: "Retro", patch: (l) => ({ outline: 3, outlineColor: outlineFor(l.color), shadow: true, shadowColor: "#D49A2A" }) },
+];
+
+function outlineFor(color: string) {
+  return contrastColor(color) === "#111111" ? "#111111" : "#F7F5EF";
+}
+
+function TextLooks({ layer, onEdit }: { layer: TextLayer; onEdit: (id: string, patch: Partial<Layer>) => void }) {
+  const sample = (layer.text.split(String.fromCharCode(10))[0] || "Text").slice(0, 10);
+  return (
+    <Group title="Text style">
+      <div className="grid grid-cols-3 gap-1.5">
+        {TEXT_LOOKS.map((look) => {
+          const preview: TextLayer = { ...layer, text: sample, size: 30, spacing: Math.min(layer.spacing, 4), x: 0, y: 0, rotation: 0, effect: "clean", ...look.patch(layer) };
+          if (preview.outline) preview.outline = 2;
+          return (
+            <button key={look.label} onClick={() => onEdit(layer.id, look.patch(layer))} className="group rounded-lg border border-bone-3 bg-white p-1 text-[11px] font-semibold transition-all hover:-translate-y-0.5 hover:border-leaf hover:shadow-md">
+              <svg viewBox="-80 -34 160 60" className="h-12 w-full rounded-md bg-[#2f3a33]" aria-hidden="true">
+                <TextPreview layer={{ ...preview, color: preview.color === "#111111" ? "#F7F5EF" : preview.color, outlineColor: preview.outlineColor === "#F7F5EF" ? "#111111" : preview.outlineColor }} />
+              </svg>
+              <span className="mt-1 block">{look.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </Group>
+  );
+}
+
+function EffectPicker({ value, onPick }: { value: PrintEffect; onPick: (e: PrintEffect) => void }) {
+  return (
+    <Group title="Print finish">
+      <div className="grid grid-cols-3 gap-1.5">
+        {EFFECTS.map((e) => (
+          <button key={e.key} onClick={() => onPick(e.key)} aria-pressed={value === e.key} title={e.hint} className={`rounded-lg border p-2 text-left text-xs transition-colors ${value === e.key ? "border-leaf bg-pale" : "border-bone-3 hover:border-leaf"}`}>
+            <span className="block font-bold">{e.label}</span>
+            <span className="block leading-tight text-muted">{e.hint}</span>
+          </button>
+        ))}
+      </div>
+    </Group>
+  );
+}
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="mb-3 flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
+      {label}
+      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+      <span aria-hidden="true" className="relative h-6 w-11 rounded-full bg-bone-3 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-leaf peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-leaf" />
+    </label>
   );
 }
 
@@ -681,6 +771,8 @@ function TextPanel({ selected, onAdd, onEdit, placements }: {
   placements: { label: string; x: number; y: number; w: number }[];
 }) {
   const [draft, setDraft] = useState("");
+  const [fontSet, setFontSet] = useState<"en" | "bn">("en");
+  const bangla = /[ঀ-৿]/;
   return (
     <>
       <PanelTitle>Add your words</PanelTitle>
@@ -694,26 +786,48 @@ function TextPanel({ selected, onAdd, onEdit, placements }: {
         }}>
           <label htmlFor="new-text" className="field-label">What should it say? English or বাংলা</label>
           <textarea id="new-text" rows={2} maxLength={160} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Type here" className="field" />
-          <button disabled={!draft.trim()} className="btn btn-ink mt-2 w-full">Add to shirt</button>
-          <p className="mt-3 text-sm text-muted">Already added some text? Tap it on the shirt to edit it.</p>
+          <button disabled={!draft.trim()} className="btn btn-signal mt-2 w-full">Add to shirt</button>
+          <p className="mt-4 field-label">Or start with</p>
+          <div className="flex flex-wrap gap-1.5">
+            {["Your name", "TEAM 2026", "আমার বাংলাদেশ", "Kushtia", "Family Trip", "Est. 2026"].map((idea) => (
+              <button key={idea} type="button" onClick={() => onAdd(idea)} className="rounded-full border border-bone-3 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-leaf hover:bg-pale">{idea}</button>
+            ))}
+          </div>
+          <p className="mt-4 text-sm text-muted">Already added some text? Tap it on the shirt to edit it.</p>
         </form>
       ) : (
         <>
           <Group title="Your text">
             <textarea rows={2} maxLength={160} value={selected.text} onChange={(e) => onEdit(selected.id, { text: e.target.value || " " })} aria-label="Edit text" className="field" />
           </Group>
+          <TextLooks layer={selected} onEdit={onEdit} />
           <Group title="Font">
-            <div className="grid grid-cols-2 gap-1.5">
-              {FONTS.map((f) => (
-                <button key={f.key} onClick={() => onEdit(selected.id, { font: f.key })} aria-pressed={selected.font === f.key} style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight }} className={`truncate border px-2 py-2 text-base transition-colors ${selected.font === f.key ? "border-ink bg-white" : "border-bone-3 hover:border-ink/40"}`}>{f.label}</button>
+            <div className="mb-2 inline-flex rounded-full bg-bone-2 p-1 text-xs font-semibold">
+              {(["en", "bn"] as const).map((k) => (
+                <button key={k} onClick={() => setFontSet(k)} aria-pressed={fontSet === k} className={`rounded-full px-3 py-1 transition-colors ${fontSet === k ? "bg-leaf text-white" : ""}`}>{k === "en" ? "English" : "বাংলা"}</button>
+              ))}
+            </div>
+            <div className="grid max-h-64 grid-cols-2 gap-1.5 overflow-y-auto pr-1">
+              {FONTS.filter((f) => (fontSet === "bn" ? f.bangla : !f.bangla)).map((f) => (
+                <button key={f.key} onClick={() => onEdit(selected.id, { font: f.key })} aria-pressed={selected.font === f.key} style={{ fontFamily: `"${f.family}"`, fontWeight: f.weight }} className={`truncate rounded-lg border px-2 py-2 text-base transition-colors ${selected.font === f.key ? "border-leaf bg-pale" : "border-bone-3 bg-white hover:border-leaf"}`}>
+                  {fontSet === "bn" ? f.label : bangla.test(selected.text) ? f.label : (selected.text.split(String.fromCharCode(10))[0] || f.label).slice(0, 12)}
+                </button>
               ))}
             </div>
           </Group>
           <ColorRow value={selected.color} onChange={(color) => onEdit(selected.id, { color })} />
           <Slider label="Size" value={selected.size} min={8} max={220} onChange={(size) => onEdit(selected.id, { size })} />
+          <Slider label="Curve" value={selected.curve ?? 0} min={-100} max={100} onChange={(curve) => onEdit(selected.id, { curve })} />
           <Slider label="Letter spacing" value={selected.spacing} min={-3} max={30} onChange={(spacing) => onEdit(selected.id, { spacing })} />
           <Slider label="Rotation" value={selected.rotation} min={-180} max={180} unit="°" onChange={(rotation) => onEdit(selected.id, { rotation })} />
-          <label className="mb-4 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={selected.italic} onChange={(e) => onEdit(selected.id, { italic: e.target.checked })} className="h-4 w-4 accent-[#FF6A1A]" /> Italic</label>
+          <div className="mb-5 rounded-xl border border-bone-3 p-3">
+            <Slider label="Outline" value={selected.outline ?? 0} min={0} max={12} onChange={(outline) => onEdit(selected.id, { outline, outlineColor: selected.outlineColor ?? outlineFor(selected.color) })} />
+            {(selected.outline ?? 0) > 0 && <ColorRow label="Outline colour" value={selected.outlineColor ?? "#111111"} onChange={(outlineColor) => onEdit(selected.id, { outlineColor })} />}
+            <Toggle label="Drop shadow" checked={Boolean(selected.shadow)} onChange={(shadow) => onEdit(selected.id, { shadow, shadowColor: selected.shadowColor ?? "#C92F1E" })} />
+            {selected.shadow && <ColorRow label="Shadow colour" value={selected.shadowColor ?? "#C92F1E"} onChange={(shadowColor) => onEdit(selected.id, { shadowColor })} />}
+            <Toggle label="Italic" checked={selected.italic} onChange={(italic) => onEdit(selected.id, { italic })} />
+          </div>
+          <EffectPicker value={selected.effect ?? "clean"} onPick={(effect) => onEdit(selected.id, { effect })} />
           <PlacementRow placements={placements} layer={selected} onEdit={onEdit} />
           <AddAnother onAdd={onAdd} />
         </>
@@ -728,13 +842,19 @@ function AddAnother({ onAdd }: { onAdd: (text: string) => void }) {
 
 function ImageControls({ selected, onEdit, placements }: { selected: ImageLayer; onEdit: (id: string, patch: Partial<Layer>) => void; placements: { label: string; x: number; y: number; w: number }[] }) {
   return (
-    <div className="mt-5 border-t border-ink/15 pt-4">
-      <h3 className="mb-3 truncate text-sm font-bold">Editing: {selected.name}</h3>
+    <div className="mt-5 rounded-xl border border-bone-3 bg-white/60 p-3">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="truncate text-sm font-bold">Editing: {selected.name}</h3>
+        <button onClick={() => onEdit(selected.id, { flip: !selected.flip })} aria-pressed={Boolean(selected.flip)} className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${selected.flip ? "border-leaf bg-pale" : "border-bone-3 hover:border-leaf"}`}>
+          <IconFlip className="h-4 w-4" /> Mirror
+        </button>
+      </div>
       {selected.source === "graphic" && selected.graphicId && selected.color && (
         <ColorRow value={selected.color} onChange={(color) => onEdit(selected.id, { color, src: graphicUrl(selected.graphicId!, color) })} />
       )}
       <Slider label="Size" value={Math.round(selected.w)} min={16} max={360} onChange={(w) => onEdit(selected.id, { w })} />
       <Slider label="Rotation" value={selected.rotation} min={-180} max={180} unit="°" onChange={(rotation) => onEdit(selected.id, { rotation })} />
+      <EffectPicker value={selected.effect ?? "clean"} onPick={(effect) => onEdit(selected.id, { effect })} />
       <PlacementRow placements={placements} layer={selected} onEdit={onEdit} />
     </div>
   );
@@ -756,7 +876,7 @@ function UploadPanel({ uploading, onUpload, selected, onEdit, placements, fee }:
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); onUpload(e.dataTransfer.files); }}
-        className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed p-5 text-center transition-colors ${over ? "border-signal bg-signal/5" : "border-ink/25 hover:border-ink"}`}
+        className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${over ? "border-leaf bg-pale" : "border-ink/25 hover:border-leaf"}`}
       >
         <IconUpload className="h-7 w-7" />
         <span className="font-bold">{uploading ? "Uploading…" : "Choose an image"}</span>
@@ -773,8 +893,10 @@ function UploadPanel({ uploading, onUpload, selected, onEdit, placements, fee }:
   );
 }
 
-function GraphicsPanel({ graphics, onPick, selected, onEdit, placements }: {
+function GraphicsPanel({ graphics, colorHex, ink, onPick, selected, onEdit, placements }: {
   graphics: GraphicItem[];
+  colorHex: string;
+  ink: string;
   onPick: (g: GraphicItem) => void;
   selected: ImageLayer | null;
   onEdit: (id: string, patch: Partial<Layer>) => void;
@@ -782,23 +904,75 @@ function GraphicsPanel({ graphics, onPick, selected, onEdit, placements }: {
 }) {
   const categories = useMemo(() => ["All", ...new Set(graphics.map((g) => g.category))], [graphics]);
   const [category, setCategory] = useState("All");
-  const shown = category === "All" ? graphics : graphics.filter((g) => g.category === category);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const shown = graphics.filter((g) => (category === "All" || g.category === category) && (!q || `${g.name} ${g.category}`.toLowerCase().includes(q)));
   return (
     <>
       <PanelTitle>Design library</PanelTitle>
       {selected?.source === "graphic" && <div className="-mt-5 mb-4"><ImageControls selected={selected} onEdit={onEdit} placements={placements} /></div>}
+      <label className="relative mb-3 block">
+        <span className="sr-only">Search designs</span>
+        <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${graphics.length} designs`} className="field !h-11 !rounded-full !pl-9" />
+      </label>
       <div className="no-scrollbar -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4">
         {categories.map((c) => (
-          <button key={c} onClick={() => setCategory(c)} aria-pressed={c === category} className={`shrink-0 border px-3 py-1.5 text-xs font-semibold transition-colors ${c === category ? "border-ink bg-ink text-bone" : "border-ink/20 hover:border-ink"}`}>{c}</button>
+          <button key={c} onClick={() => setCategory(c)} aria-pressed={c === category} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${c === category ? "border-leaf bg-leaf text-white" : "border-ink/15 bg-white hover:border-leaf"}`}>{c}</button>
         ))}
       </div>
-      <div className="grid grid-cols-3 gap-1.5">
+      {shown.length === 0 && <p className="py-6 text-center text-sm text-muted">No designs match “{query}”.</p>}
+      <div className="grid grid-cols-3 gap-2">
         {shown.map((g) => (
-          <button key={g.id} onClick={() => onPick(g)} title={g.name} aria-label={`Add ${g.name}`} className="group flex aspect-square items-center justify-center bg-bone-2 p-2 transition-colors hover:bg-bone-3">
+          <button key={g.id} onClick={() => onPick(g)} title={g.name} aria-label={`Add ${g.name}`} className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-xl p-2.5 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] transition-all hover:-translate-y-0.5 hover:shadow-md" style={{ background: colorHex }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={g.imageUrl ?? graphicUrl(g.id, "#111111")} alt="" loading="lazy" className="max-h-full max-w-full transition-transform group-hover:scale-105" />
+            <img src={g.imageUrl ?? graphicUrl(g.id, ink)} alt="" loading="lazy" className="max-h-full max-w-full transition-transform duration-300 group-hover:scale-110" />
+            {!g.recolorable && <span className="absolute left-1 top-1 rounded-full bg-white/90 px-1.5 text-[9px] font-bold uppercase tracking-wide text-leaf">Colour</span>}
+            <span className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full bg-black/60 px-1 py-0.5 text-center text-[10px] font-semibold text-white transition-transform group-hover:translate-y-0">{g.name}</span>
           </button>
         ))}
+      </div>
+    </>
+  );
+}
+
+function IdeasPanel({ graphics, style, colorHex, ink, hasDesign, onPick }: {
+  graphics: GraphicItem[];
+  style: string;
+  colorHex: string;
+  ink: string;
+  hasDesign: boolean;
+  onPick: (t: Template) => void;
+}) {
+  const byName = useMemo(() => new Map(graphics.map((g) => [g.name, g])), [graphics]);
+  const ready = useMemo(
+    () => TEMPLATES.map((tpl) => ({ tpl, layers: buildTemplate(tpl, { ink, g: (n) => byName.get(n), graphicSrc: (g, c) => graphicUrl(g.id, c) }, () => tpl.key) })),
+    [byName, ink],
+  );
+  return (
+    <>
+      <PanelTitle>Ready-made ideas</PanelTitle>
+      <p className="-mt-2 mb-4 text-sm text-muted">Pick one to start, then change any word, colour or picture.{hasDesign ? " This replaces what's on your shirt now (Undo brings it back)." : ""}</p>
+      <div className="grid grid-cols-2 gap-2">
+        {ready.map(({ tpl, layers }) => {
+          const front = layers.filter((l) => l.side === "front");
+          const back = layers.filter((l) => l.side === "back");
+          const showSide: Side = back.length > front.length ? "back" : "front";
+          const shown = showSide === "back" ? back : front;
+          return (
+            <button key={tpl.key} onClick={() => onPick(tpl)} className="group rounded-2xl border border-bone-3 bg-white p-2 text-left transition-all hover:-translate-y-0.5 hover:border-leaf hover:shadow-[var(--shadow-lift)]">
+              <div className="rounded-xl bg-[radial-gradient(circle_at_50%_40%,#ffffff,#e7efe4)]">
+                <Tee style={style} side={showSide} color={colorHex} shadow={false} viewBox="120 110 360 400" className="h-auto w-full">
+                  {shown.map((l, i) => (
+                    <g key={`${tpl.key}-${i}`} transform={`translate(${l.x} ${l.y}) rotate(${l.rotation})`}><LayerBody layer={l} /></g>
+                  ))}
+                </Tee>
+              </div>
+              <span className="mt-1.5 block px-1 text-sm font-bold leading-tight">{tpl.name}</span>
+              <span className="block px-1 text-[11px] leading-snug text-muted">{tpl.tag}</span>
+            </button>
+          );
+        })}
       </div>
     </>
   );

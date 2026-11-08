@@ -7,6 +7,7 @@
 import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
+import { extraGraphics } from "./graphics-extra.mjs";
 
 const toolDir = process.argv[2];
 const hb = await import(pathToFileURL(path.join(toolDir, "node_modules/harfbuzzjs/dist/index.mjs")).href);
@@ -25,6 +26,8 @@ async function googleTtf(family) {
 }
 FONT_URLS.brandBold = await googleTtf("Montserrat:wght@700");
 FONT_URLS.brandLight = await googleTtf("Montserrat:wght@300");
+FONT_URLS.lobster = await googleTtf("Lobster");
+FONT_URLS.abril = await googleTtf("Abril+Fatface");
 
 const fonts = {};
 for (const [key, url] of Object.entries(FONT_URLS)) {
@@ -224,12 +227,14 @@ const GRAPHICS = [
   ["Peace Rings", "Icons", 400, ring(200, 200, 186, 14) + ring(200, 200, 136, 14) + ring(200, 200, 86, 14) + disc(200, 200, 36)],
 ];
 
-const out = GRAPHICS.map(([name, category, h, body]) => ({
-  name,
-  category,
-  aspect: Math.round((h / 400) * 1000) / 1000,
-  svg: svg(h, body),
-}));
+const extra = extraGraphics({ text, disc, ring, bar, rays, waves, petals, mark, arcText });
+const out = [
+  ...GRAPHICS.map(([name, category, h, body]) => ({ name, category, aspect: Math.round((h / 400) * 1000) / 1000, svg: svg(h, body) })),
+  ...extra.map((g) => ({ name: g.name, category: g.category, aspect: Math.round((g.hgt / 400) * 1000) / 1000, svg: g.svg })),
+];
+if (process.env.SHEET) {
+  fs.writeFileSync(process.env.SHEET, `<!doctype html><body style="margin:0;background:#ddd;font:12px sans-serif;display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding:8px">${out.map((g) => `<figure style="margin:0;background:#fff;padding:6px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:4px"><img style="width:100%;aspect-ratio:1;object-fit:contain;background:#f4f4f4" src="data:image/svg+xml;utf8,${encodeURIComponent(g.svg.replaceAll("currentColor", "#111"))}"><img style="width:100%;aspect-ratio:1;object-fit:contain;background:#1d3d1f" src="data:image/svg+xml;utf8,${encodeURIComponent(g.svg.replaceAll("currentColor", "#f7f5ef"))}"></div><figcaption>${g.name}</figcaption></figure>`).join("")}</body>`);
+}
 
 const target = path.join(import.meta.dirname, "..", "src", "data", "graphics.json");
 fs.mkdirSync(path.dirname(target), { recursive: true });

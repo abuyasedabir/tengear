@@ -1,6 +1,7 @@
 "use client";
 
-import { PRINT_AREA, fontByKey, lineBaselines, type Layer, type Side } from "./design";
+import { NEWLINE, PRINT_AREA, curvedGlyphs, fontByKey, lineBaselines, type Layer, type Side, type TextLayer } from "./design";
+import { drawSpecks } from "./effects";
 import { teePartSvg, TEE_H, TEE_W } from "./tee";
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -32,35 +33,118 @@ const fontString = (font: string, size: number, italic: boolean) => {
 
 let measureCtx: CanvasRenderingContext2D | null = null;
 
-/** Width and height of a text layer in shirt units, used for the selection box. */
-export function measureText(l: Extract<Layer, { type: "text" }>) {
+function measurer(l: TextLayer) {
   measureCtx ??= document.createElement("canvas").getContext("2d");
   const ctx = measureCtx!;
   ctx.font = fontString(l.font, l.size, l.italic);
-  const lines = l.text.split("\n");
-  const w = Math.max(...lines.map((t) => ctx.measureText(t).width + Math.max(0, t.length - 1) * l.spacing));
-  return { w: Math.max(w, l.size * 0.5), h: lines.length * l.size * 1.12 };
+  if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = "0px";
+  return (t: string) => ctx.measureText(t).width;
+}
+
+/** Character positions for curved text, measured with the real font. */
+export function glyphsFor(l: TextLayer) {
+  return curvedGlyphs(l, measurer(l));
+}
+
+/** Shadow offset for a text layer, in shirt units. */
+export const shadowOffset = (l: TextLayer) => Math.max(1.5, l.size * 0.07);
+
+/** Width and height of a text layer in shirt units, used for the selection box. */
+export function measureText(l: TextLayer) {
+  if (typeof document === "undefined") return { w: l.size * l.text.length * 0.6, h: l.size * 1.12 };
+  const width = measurer(l);
+  const pad = (l.outline ?? 0) * 2 + (l.shadow ? shadowOffset(l) : 0);
+  if (l.curve) {
+    const glyphs = glyphsFor(l);
+    const maxX = Math.max(...glyphs.map((g) => Math.abs(g.x)));
+    const top = Math.min(...glyphs.map((g) => g.y)) - l.size * 0.85;
+    const bottom = Math.max(...glyphs.map((g) => g.y)) + l.size * 0.25;
+    return { w: maxX * 2 + l.size * 0.9 + pad, h: Math.max(Math.abs(top), Math.abs(bottom)) * 2 + pad };
+  }
+  const lines = l.text.split(NEWLINE);
+  const w = Math.max(...lines.map((t) => width(t) + Math.max(0, t.length - 1) * l.spacing));
+  return { w: Math.max(w, l.size * 0.5) + pad, h: lines.length * l.size * 1.12 + pad };
+}
+
+/** Draws a text layer at the origin: shadow, then outline, then fill. */
+function drawText(ctx: CanvasRenderingContext2D, layer: TextLayer) {
+  ctx.font = fontString(layer.font, layer.size, layer.italic);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "alphabetic";
+  ctx.lineJoin = "round";
+  ctx.miterLimit = 2;
+  const spaced = ctx as CanvasRenderingContext2D & { letterSpacing?: string };
+  const curved = Boolean(layer.curve);
+  const glyphs = curved ? glyphsFor(layer) : [];
+  const lines = layer.text.split(NEWLINE);
+  const baselines = lineBaselines(lines.length, layer.size);
+  if ("letterSpacing" in ctx) spaced.letterSpacing = curved ? "0px" : `${layer.spacing}px`;
+
+  const pass = (dx: number, dy: number, mode: "fill" | "stroke", color: string, width = 0) => {
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    const put = (t: string, x: number, y: number) => (mode === "fill" ? ctx.fillText(t, x, y) : ctx.strokeText(t, x, y));
+    if (curved) {
+      for (const g of glyphs) {
+        ctx.save();
+        ctx.translate(g.x + dx, g.y + dy);
+        ctx.rotate((g.rot * Math.PI) / 180);
+        put(g.ch, 0, 0);
+        ctx.restore();
+      }
+    } else {
+      lines.forEach((line, i) => put(line, dx, baselines[i] + dy));
+    }
+  };
+
+  const outline = layer.outline ?? 0;
+  if (layer.shadow) {
+    const o = shadowOffset(layer);
+    const sc = layer.shadowColor ?? "#000000";
+    if (outline > 0) pass(o, o, "stroke", sc, outline * 2);
+    pass(o, o, "fill", sc);
+  }
+  if (outline > 0) pass(0, 0, "stroke", layer.outlineColor ?? "#000000", outline * 2);
+  pass(0, 0, "fill", layer.color);
+}
+
+async function drawOne(ctx: CanvasRenderingContext2D, layer: Layer) {
+  ctx.save();
+  ctx.translate(layer.x, layer.y);
+  ctx.rotate((layer.rotation * Math.PI) / 180);
+  if (layer.type === "text") {
+    drawText(ctx, layer);
+  } else {
+    const img = await loadImage(layer.src);
+    const h = layer.w * layer.aspect;
+    if (layer.flip) ctx.scale(-1, 1);
+    ctx.drawImage(img, -layer.w / 2, -h / 2, layer.w, h);
+  }
+  ctx.restore();
 }
 
 async function drawLayers(ctx: CanvasRenderingContext2D, layers: Layer[]) {
   for (const layer of layers) {
-    ctx.save();
-    ctx.translate(layer.x, layer.y);
-    ctx.rotate((layer.rotation * Math.PI) / 180);
-    if (layer.type === "text") {
-      ctx.font = fontString(layer.font, layer.size, layer.italic);
-      ctx.fillStyle = layer.color;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "alphabetic";
-      if ("letterSpacing" in ctx) (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${layer.spacing}px`;
-      const lines = layer.text.split("\n");
-      const baselines = lineBaselines(lines.length, layer.size);
-      lines.forEach((line, i) => ctx.fillText(line, 0, baselines[i]));
-    } else {
-      const img = await loadImage(layer.src);
-      const h = layer.w * layer.aspect;
-      ctx.drawImage(img, -layer.w / 2, -h / 2, layer.w, h);
+    const effect = layer.effect ?? "clean";
+    if (effect === "clean") {
+      await drawOne(ctx, layer);
+      continue;
     }
+    // Draw the layer on its own sheet, knock the speckles out of it, then lay it down.
+    const base = ctx.getTransform();
+    const sheet = document.createElement("canvas");
+    sheet.width = ctx.canvas.width;
+    sheet.height = ctx.canvas.height;
+    const sctx = sheet.getContext("2d")!;
+    sctx.setTransform(base);
+    await drawOne(sctx, layer);
+    sctx.globalCompositeOperation = "destination-out";
+    sctx.setTransform(base);
+    drawSpecks(sctx, effect);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(sheet, 0, 0);
     ctx.restore();
   }
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { PRINT_AREA, fontByKey, lineBaselines, type Layer, type Side, type TextLayer } from "@/lib/design";
+import { useEffect, useId, useRef, useState } from "react";
+import { PRINT_AREA, type Layer, type Side } from "@/lib/design";
 import { ensureFonts, measureText } from "@/lib/render";
 import { Tee } from "../Tee";
+import { EffectMasks, LayerBody, TextShape } from "./LayerShape";
 
 type Drag =
   | { mode: "move"; id: string; dx: number; dy: number }
@@ -25,24 +26,7 @@ type Props = {
 
 const SNAP = 4;
 
-export function TextShape({ layer }: { layer: TextLayer }) {
-  const font = fontByKey(layer.font);
-  const lines = layer.text.split("\n");
-  const baselines = lineBaselines(lines.length, layer.size);
-  return (
-    <text
-      textAnchor="middle"
-      fill={layer.color}
-      fontSize={layer.size}
-      fontWeight={font.weight}
-      fontStyle={layer.italic ? "italic" : "normal"}
-      letterSpacing={layer.spacing}
-      style={{ fontFamily: `"${font.family}"`, whiteSpace: "pre" }}
-    >
-      {lines.map((line, i) => <tspan key={i} x={0} y={baselines[i]}>{line || " "}</tspan>)}
-    </text>
-  );
-}
+export { TextShape };
 
 export function Stage({ style, side, color, layers, selectedId, onSelect, onChange, onCommit }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
@@ -50,6 +34,7 @@ export function Stage({ style, side, color, layers, selectedId, onSelect, onChan
   const [dragging, setDragging] = useState(false);
   const [guides, setGuides] = useState({ x: false, y: false });
   const [, forceFontRedraw] = useState(0);
+  const fx = `fx${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const area = PRINT_AREA[side];
   const visible = layers.filter((l) => l.side === side);
   const selected = visible.find((l) => l.id === selectedId) ?? null;
@@ -129,32 +114,38 @@ export function Stage({ style, side, color, layers, selectedId, onSelect, onChan
       onPointerCancel={end}
     >
       <Tee style={style} side={side} color={color} detail className="h-full w-full" title="Your T-shirt design">
+        <EffectMasks prefix={fx} />
+        <defs>
+          {/* Prints follow the fabric: a gentle warp along the folds and a little cotton texture soaking through the ink. */}
+          <filter id={`${fx}-ink`} x="-5%" y="-5%" width="110%" height="110%">
+            <feTurbulence type="fractalNoise" baseFrequency=".012 .02" numOctaves={2} seed={7} result="warp" />
+            <feDisplacementMap in="SourceGraphic" in2="warp" scale={4} xChannelSelector="R" yChannelSelector="G" result="bent" />
+            <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves={1} seed={3} result="fibre" />
+            <feColorMatrix in="fibre" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -.5 1.28" result="soak" />
+            <feComposite in="bent" in2="soak" operator="in" />
+          </filter>
+        </defs>
         <defs><clipPath id="print-area"><rect x={area.x} y={area.y} width={area.w} height={area.h} /></clipPath></defs>
         <rect x={area.x} y={area.y} width={area.w} height={area.h} fill="transparent" onPointerDown={() => onSelect(null)} />
-        <g clipPath="url(#print-area)">
+        <g clipPath="url(#print-area)" filter={`url(#${fx}-ink)`}>
           {visible.map((layer) => (
-            <g
-              key={layer.id}
-              transform={`translate(${layer.x} ${layer.y}) rotate(${layer.rotation})`}
-              style={{ cursor: "move" }}
-              data-layer={layer.id}
-              onPointerDown={(e) => {
-                onSelect(layer.id);
-                const p = toShirt(e);
-                begin(e, { mode: "move", id: layer.id, dx: p.x - layer.x, dy: p.y - layer.y });
-              }}
-            >
-              {layer.type === "text" ? (
-                <>
-                  <TextShape layer={layer} />
-                  {(() => {
-                    const m = measureText(layer);
-                    return <rect x={-m.w / 2} y={-m.h / 2} width={m.w} height={m.h} fill="transparent" />;
-                  })()}
-                </>
-              ) : (
-                <image href={layer.src} x={-layer.w / 2} y={-(layer.w * layer.aspect) / 2} width={layer.w} height={layer.w * layer.aspect} preserveAspectRatio="none" />
-              )}
+            <g key={layer.id} mask={(layer.effect ?? "clean") === "clean" ? undefined : `url(#${fx}-${layer.effect})`}>
+              <g
+                transform={`translate(${layer.x} ${layer.y}) rotate(${layer.rotation})`}
+                style={{ cursor: "move" }}
+                data-layer={layer.id}
+                onPointerDown={(e) => {
+                  onSelect(layer.id);
+                  const p = toShirt(e);
+                  begin(e, { mode: "move", id: layer.id, dx: p.x - layer.x, dy: p.y - layer.y });
+                }}
+              >
+                <LayerBody layer={layer} />
+                {layer.type === "text" && (() => {
+                  const m = measureText(layer);
+                  return <rect x={-m.w / 2} y={-m.h / 2} width={m.w} height={m.h} fill="transparent" />;
+                })()}
+              </g>
             </g>
           ))}
         </g>

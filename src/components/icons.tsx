@@ -79,3 +79,12 @@ export const IconHome = ({ className }: P) => (
 export const IconGrid = ({ className }: P) => (
   <svg {...base} className={className}><rect x="4" y="4" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1" /></svg>
 );
+export const IconSparkle = ({ className }: P) => (
+  <svg {...base} className={className}><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>
+);
+export const IconZoom = ({ className }: P) => (
+  <svg {...base} className={className}><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21M10.5 7.5v6M7.5 10.5h6" /></svg>
+);
+export const IconFlip = ({ className }: P) => (
+  <svg {...base} className={className}><path d="M12 3v18" strokeDasharray="2 2" /><path d="M9 7 3 17h6zM15 7l6 10h-6z" /></svg>
+);

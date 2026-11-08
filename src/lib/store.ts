@@ -2,6 +2,7 @@ import { cache } from "react";
 import { and, asc, desc, eq, inArray, like, or, gte, lte, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { mergeSettings, type StoreSettings } from "./settings-defaults";
+import library from "@/data/graphics.json";
 
 export type Option = typeof s.options.$inferSelect;
 export type Product = typeof s.products.$inferSelect;
@@ -108,9 +109,40 @@ export async function getProductsByIds(ids: number[]) {
   return decorate(rows);
 }
 
-export const getGraphics = cache(() =>
-  db.select().from(s.graphics).where(eq(s.graphics.active, true)).orderBy(asc(s.graphics.sort), asc(s.graphics.id)),
-);
+/** Bump when src/data/graphics.json gains new designs, so live stores pick them up on their next visit. */
+const LIBRARY_VERSION = 2;
+let libraryReady: Promise<void> | undefined;
+
+/**
+ * Adds starter designs that are new since this store was set up. Runs once per version: designs the owner
+ * deleted afterwards stay deleted, and existing designs are never touched.
+ */
+function ensureLibrary() {
+  libraryReady ??= (async () => {
+    const [row] = await db.select().from(s.settings).where(eq(s.settings.key, "graphicsLibrary"));
+    const version = (row?.value as { version?: number } | undefined)?.version ?? 1;
+    if (version >= LIBRARY_VERSION) return;
+    const items = library as { name: string; category: string; aspect: number; svg: string }[];
+    for (const [i, g] of items.entries()) {
+      await db.run(sql`INSERT INTO graphics (name, category, svg, aspect, sort, active)
+        SELECT ${g.name}, ${g.category}, ${g.svg}, ${g.aspect}, ${i}, 1
+        WHERE NOT EXISTS (SELECT 1 FROM graphics WHERE name = ${g.name})`);
+    }
+    await db
+      .insert(s.settings)
+      .values({ key: "graphicsLibrary", value: { version: LIBRARY_VERSION } })
+      .onConflictDoUpdate({ target: s.settings.key, set: { value: { version: LIBRARY_VERSION } } });
+  })().catch((error) => {
+    libraryReady = undefined;
+    console.error("Could not add the new starter designs", error);
+  });
+  return libraryReady;
+}
+
+export const getGraphics = cache(async () => {
+  await ensureLibrary();
+  return db.select().from(s.graphics).where(eq(s.graphics.active, true)).orderBy(asc(s.graphics.sort), asc(s.graphics.id));
+});
 
 export const getBanners = cache(() =>
   db.select().from(s.banners).where(eq(s.banners.active, true)).orderBy(asc(s.banners.sort)),

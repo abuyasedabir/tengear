@@ -10,6 +10,8 @@ const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 const coord = z.number().min(-200).max(900);
 const localAsset = z.string().regex(/^\/api\/(uploads|graphics)\/[\w-]+(\?color=[0-9a-fA-F]{6})?$/);
 
+const effect = z.enum(["clean", "worn", "grunge"]);
+
 const layerBase = {
   id: z.string().max(40),
   side: z.enum(["front", "back"]),
@@ -28,6 +30,12 @@ const layer = z.discriminatedUnion("type", [
     size: z.number().min(4).max(400),
     spacing: z.number().min(-5).max(40),
     italic: z.boolean(),
+    curve: z.number().min(-100).max(100).optional(),
+    outline: z.number().min(0).max(30).optional(),
+    outlineColor: hex.optional(),
+    shadow: z.boolean().optional(),
+    shadowColor: hex.optional(),
+    effect: effect.optional(),
   }),
   z.object({
     ...layerBase,
@@ -39,6 +47,8 @@ const layer = z.discriminatedUnion("type", [
     color: hex.optional(),
     aspect: z.number().min(0.02).max(50),
     w: z.number().min(4).max(800),
+    flip: z.boolean().optional(),
+    effect: effect.optional(),
   }),
 ]);
 
