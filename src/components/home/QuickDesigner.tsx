@@ -44,7 +44,8 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
           ))}
         </div>
 
-        <div className="tee-float mx-auto w-full max-w-[440px]">
+        <Link href={href} aria-label="Open this shirt in the design studio" className="group relative mx-auto block w-full max-w-[440px] cursor-pointer">
+          <div className="tee-float transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]">
           <Tee style={style} side={side} color={color?.hex ?? "#111111"} detail className="w-full" title={`${color?.label} ${style === "oversized" ? "drop shoulder" : "half sleeve"} T-shirt${design ? ` with the ${design.name} design` : ""}`}>
             {design && (
               <image
@@ -59,8 +60,13 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
               />
             )}
           </Tee>
+          </div>
           <div className="mx-auto -mt-1 h-4 w-3/4 rounded-[50%] bg-black/40 blur-md" aria-hidden="true" />
-        </div>
+          <span className="pointer-events-none absolute bottom-[14%] left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-bold text-leaf shadow-[0_8px_24px_rgb(0_0_0/0.18)] ring-1 ring-leaf/15 transition-all duration-300 lg:bottom-[16%] lg:translate-y-2 lg:px-5 lg:py-2.5 lg:text-[15px] lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
+            Tap to design this shirt
+          </span>
+        </Link>
 
         <div className="flex flex-col items-center gap-3">
           <button onClick={() => setStyle("oversized")} aria-pressed={style === "oversized"} className={pill(style === "oversized")}>Drop Shoulder</button>
