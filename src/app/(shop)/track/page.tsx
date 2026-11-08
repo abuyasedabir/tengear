@@ -28,7 +28,7 @@ export default function TrackPage() {
   return (
     <div className="wrap grid min-h-[70vh] items-center gap-10 py-12 md:grid-cols-2">
       <div>
-        <h1 className="display text-[clamp(4rem,11vw,10rem)]">Track your order</h1>
+        <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">Track your order</h1>
         <p className="mt-4 max-w-md text-muted">Enter the order number from your confirmation page and the mobile number you ordered with.</p>
       </div>
       <form onSubmit={submit} className="space-y-4 bg-bone-2 p-6 md:p-8">

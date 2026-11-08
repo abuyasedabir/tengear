@@ -16,7 +16,7 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="wrap flex min-h-[60vh] flex-col items-start justify-center py-16">
-        <h1 className="display text-[clamp(4rem,12vw,10rem)]">Your cart is empty</h1>
+        <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">Your cart is empty</h1>
         <p className="mt-4 text-muted">Nothing here yet. Find a shirt you like, or make your own.</p>
         <div className="mt-6 flex flex-wrap gap-2">
           <Link href="/shop" className="btn btn-ink">Shop shirts</Link>
@@ -30,7 +30,7 @@ export default function CartPage() {
 
   return (
     <div className="wrap py-8 md:py-12">
-      <h1 className="display text-[clamp(3.5rem,9vw,8rem)]">Your cart</h1>
+      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">Your cart</h1>
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
         <ul className="divide-y divide-ink/15 border-y border-ink/15">
           {items.map((item) => {

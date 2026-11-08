@@ -19,7 +19,7 @@ export default async function ContactPage() {
 
   return (
     <div className="wrap min-h-[60vh] py-10 md:py-16">
-      <h1 className="display text-[clamp(4rem,12vw,11rem)]">Say hello</h1>
+      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">Say hello</h1>
       <p className="mt-4 max-w-md text-muted">Questions about a design, a group order or a delivery? We're happy to help.</p>
       <dl className="mt-10 max-w-3xl divide-y divide-ink/15 border-y border-ink/15">
         {rows.map((r) => (

@@ -40,7 +40,7 @@ export function CheckoutForm({ districts, payments, eta }: {
   if (items.length === 0 && !placed.current) {
     return (
       <div className="wrap flex min-h-[50vh] flex-col items-start justify-center py-16">
-        <h1 className="display text-[clamp(3.5rem,9vw,7rem)]">Nothing to check out</h1>
+        <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">Nothing to check out</h1>
         <Link href="/shop" className="btn btn-ink mt-6">Shop shirts</Link>
       </div>
     );

@@ -52,7 +52,7 @@ export default async function OrderPage({ params, searchParams }: {
       )}
 
       <p className="spec text-muted">Order</p>
-      <h1 className="display mt-2 text-[clamp(3.5rem,9vw,8rem)]">{order.number}</h1>
+      <h1 className="display mt-2 text-[clamp(2.25rem,6vw,4rem)]">{order.number}</h1>
       <p className="mt-2 text-muted">Placed {new Date(order.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" })}</p>
 
       <section aria-label="Order progress" className="mt-8">

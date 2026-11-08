@@ -68,7 +68,7 @@ export default async function ProductPage({ params }: Props) {
 
       {related.length > 0 && (
         <section className="mt-20 border-t border-ink/15 pt-10">
-          <h2 className="display text-[clamp(2.75rem,6vw,5rem)]">You might also like</h2>
+          <h2 className="display text-[clamp(2.25rem,6vw,4rem)]">You might also like</h2>
           <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
             {related.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>

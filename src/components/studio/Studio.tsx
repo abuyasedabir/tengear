@@ -520,7 +520,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
         {/* Summary */}
         <aside aria-label="Your shirt" className="order-4 overflow-y-auto bg-bone p-4 lg:border-l lg:border-ink/10">
           <p className="spec text-muted">Your shirt</p>
-          <h1 className="display mt-1 text-5xl">{editKey ? "Editing design" : initial.product ? `Your ${initial.product.name}` : "Design studio"}</h1>
+          <h1 className="display mt-1 text-3xl md:text-4xl">{editKey ? "Editing design" : initial.product ? `Your ${initial.product.name}` : "Design studio"}</h1>
 
           {message && (
             <p role="alert" className={`mt-3 p-3 text-sm font-medium ${message.tone === "error" ? "bg-signal/10 text-signal-2" : "bg-[#d49a2a]/20"}`}>{message.text}</p>
@@ -570,7 +570,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
 /* ---------- Panels ---------- */
 
 function PanelTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="display mb-4 text-4xl">{children}</h2>;
+  return <h2 className="display mb-4 text-3xl">{children}</h2>;
 }
 
 function ShirtPanel({ options, config, setConfig, setShirtColor }: {

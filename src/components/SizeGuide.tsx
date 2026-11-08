@@ -42,7 +42,7 @@ export function SizeGuideButton({ sizes, whatsapp }: { sizes: SizeRow[]; whatsap
       >
         <div className="p-5 md:p-7">
           <div className="flex items-start justify-between gap-4">
-            <h2 className="display text-5xl">Size guide</h2>
+            <h2 className="display text-3xl md:text-4xl">Size guide</h2>
             <button type="button" onClick={() => dialog.current?.close()} aria-label="Close size guide" className="-m-2 p-2"><IconClose className="h-6 w-6" /></button>
           </div>
           <table className="mt-5 w-full text-left">

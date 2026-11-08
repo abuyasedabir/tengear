@@ -14,7 +14,7 @@ export default async function AboutPage() {
       <section className="bg-ink text-bone">
         <div className="wrap py-16 md:py-28">
           <p className="spec text-bone/60">Our story · Kushtia, Bangladesh</p>
-          <h1 className="display mt-5 max-w-6xl text-[clamp(3.5rem,10vw,10rem)]">{about.heading}</h1>
+          <h1 className="display mt-5 max-w-6xl text-[clamp(2.25rem,6vw,4rem)]">{about.heading}</h1>
         </div>
       </section>
       <section className="wrap grid gap-10 py-14 md:grid-cols-2 md:py-24">

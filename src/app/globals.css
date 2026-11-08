@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #0b1411;
+  --color-ink: #17251b;
   --color-ink-2: #16211d;
   /* Demo palette: white pages, leaf greens, a sky-blue action colour. */
   --color-bone: #ffffff;
@@ -19,7 +19,7 @@
   /* The colours of the Bangladeshi flag, used together for the sun on green. */
   --color-flag-red: #f42a41;
   --color-flag-green: #006a4e;
-  --color-muted: #5e6660;
+  --color-muted: #5f6d63;
 
   --font-sans: var(--font-mont), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-dmmono), ui-monospace, monospace;
@@ -39,6 +39,8 @@ body {
   background: var(--color-bone);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 15.5px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -74,16 +76,17 @@ button:disabled {
 /* Bold rounded headings, as in the demo design. */
 .display {
   font-family: var(--font-sans);
-  font-weight: 800;
-  line-height: 1.04;
-  letter-spacing: -0.015em;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
 }
 
 /* Spec-sheet labels, like the print on a garment tag. */
 .spec {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 

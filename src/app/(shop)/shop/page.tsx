@@ -65,7 +65,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
     <div className="wrap py-8 md:py-12">
       <header className="border-b border-ink/15 pb-6">
         <p className="spec text-muted">{products.length} {products.length === 1 ? "style" : "styles"}</p>
-        <h1 className="display mt-2 break-words text-[clamp(2.4rem,6vw,4.75rem)]">{title}</h1>
+        <h1 className="display mt-2 break-words text-[clamp(2.25rem,6vw,4rem)]">{title}</h1>
         {sub && <p className="mt-3 max-w-lg text-muted">{sub}</p>}
       </header>
 

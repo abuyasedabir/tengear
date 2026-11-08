@@ -29,7 +29,7 @@ export default function WishlistPage() {
 
   return (
     <div className="wrap min-h-[60vh] py-8 md:py-12">
-      <h1 className="display text-[clamp(3.5rem,9vw,8rem)]">Wishlist</h1>
+      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">Wishlist</h1>
       {shown && shown.length === 0 && (
         <div className="mt-6">
           <p className="text-muted">Tap the heart on any shirt to save it here for later.</p>
