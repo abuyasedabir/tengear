@@ -11,7 +11,7 @@ export const IconSearch = ({ className }: P) => (
   <svg {...base} className={className}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 5 5" /></svg>
 );
 export const IconMenu = ({ className }: P) => (
-  <svg {...base} className={className}><path d="M3 8h18M3 16h18" /></svg>
+  <svg {...base} className={className}><path d="M3 6h18M3 12h18M3 18h18" /></svg>
 );
 export const IconClose = ({ className }: P) => (
   <svg {...base} className={className}><path d="M5 5l14 14M19 5 5 19" /></svg>

@@ -10,7 +10,7 @@ import type { ProductView } from "@/lib/store";
 import { ProductTee } from "./Tee";
 import { SizeGuideButton } from "./SizeGuide";
 import { TrustBar } from "./TrustBar";
-import { IconArrow, IconClose, IconExpand, IconHeart, IconTruck } from "./icons";
+import { IconArrow, IconClose, IconExpand, IconHeart } from "./icons";
 
 type SizeOption = { key: string; label: string; priceDelta: number; value: string };
 type Slide = { kind: "photo"; src: string } | { kind: "tee"; side: "front" | "back"; zoom?: boolean };
@@ -111,7 +111,7 @@ export function ProductBuy(props: {
   return (
     <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:gap-12">
       <div className="min-w-0">
-        <button type="button" onClick={() => zoom.current?.showModal()} aria-label="Zoom image" className="group relative block aspect-[5/6] w-full cursor-zoom-in overflow-hidden bg-bone-2 p-[4%]">
+        <button type="button" onClick={() => zoom.current?.showModal()} aria-label="Zoom image" className="group relative block aspect-[5/6] w-full cursor-zoom-in overflow-hidden rounded-2xl bg-white p-[4%]">
           {render(slides[slide])}
           <span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-bone/90 opacity-80 transition-opacity group-hover:opacity-100"><IconExpand className="h-5 w-5" /></span>
         </button>
@@ -130,9 +130,10 @@ export function ProductBuy(props: {
             )}
           </div>
         </dialog>
-        <div className="no-scrollbar mt-2 flex gap-2 overflow-x-auto" role="tablist" aria-label="Product images">
+        <div className="mx-auto -mt-4 h-5 w-3/4 rounded-[50%] bg-black/35 blur-md" aria-hidden="true" />
+        <div className="no-scrollbar mt-4 flex justify-center gap-2 overflow-x-auto" role="tablist" aria-label="Product images">
           {slides.map((s, i) => (
-            <button key={i} role="tab" aria-selected={i === slide} aria-label={`Image ${i + 1}`} onClick={() => setSlide(i)} className={`h-24 w-20 shrink-0 bg-bone-2 p-1 transition-opacity ${i === slide ? "outline-2 outline-ink" : "opacity-70 hover:opacity-100"}`}>
+            <button key={i} role="tab" aria-selected={i === slide} aria-label={`Image ${i + 1}`} onClick={() => setSlide(i)} className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border bg-white p-1 transition-opacity ${i === slide ? "border-leaf ring-2 ring-signal" : "border-ink/20 opacity-70 hover:opacity-100"}`}>
               {render(s, true)}
             </button>
           ))}
@@ -140,30 +141,27 @@ export function ProductBuy(props: {
       </div>
 
       <div className="lg:sticky lg:top-28 lg:self-start">
-        <p className="spec text-muted">{p.code} · {styleLabel}</p>
-        <h1 className="display mt-2 text-[clamp(3rem,6vw,5.5rem)]">{p.name}</h1>
-        <p className="mt-4 flex items-baseline gap-3 text-2xl font-bold">
-          <span className={onSale ? "text-signal-2" : ""}>{formatTaka(unit)}</span>
+        <p className="text-sm font-medium text-muted">{p.code} · {styleLabel}</p>
+        <h1 className="mt-1 text-[26px] leading-tight lg:text-4xl">{p.name}</h1>
+        <p className="mt-1 flex items-baseline gap-3 text-[24px] font-bold lg:text-3xl">
+          <span>Price: <span className={onSale ? "text-[#c62828]" : ""}>{formatTaka(unit)}</span></span>
           {onSale && <s className="text-base font-normal text-muted">{formatTaka(p.compareAt! + (size?.priceDelta ?? 0))}</s>}
         </p>
-        <p className="mt-4 max-w-lg leading-relaxed text-ink/80">{p.description}</p>
+        <hr className="my-5 border-ink/25" />
 
-        <fieldset className="mt-7">
-          <legend className="text-sm font-bold">Colour: <span className="font-normal">{color?.label}</span></legend>
-          <div className="mt-2 flex flex-wrap gap-1">
+        <fieldset className="flex items-center gap-3">
+          <legend className="float-left w-28 shrink-0 text-[20px] font-semibold">Colour:</legend>
+          <div className="flex flex-wrap gap-2">
             {p.swatches.map((c) => (
-              <button key={c.key} onClick={() => setColor(c)} aria-label={c.label} aria-pressed={c.key === color?.key} className="flex h-11 w-11 items-center justify-center">
-                <span className={`block h-8 w-8 rounded-full border border-ink/25 transition-transform hover:scale-110 ${c.key === color?.key ? "ring-2 ring-ink ring-offset-2 ring-offset-bone" : ""}`} style={{ background: c.hex }} />
-              </button>
+              <button key={c.key} onClick={() => setColor(c)} aria-label={c.label} aria-pressed={c.key === color?.key} title={c.label}
+                className={`rounded-md border-2 border-[#222] transition-all ${c.key === color?.key ? "h-11 w-11 shadow-[3px_4px_8px_rgba(0,0,0,0.4)]" : "h-9 w-9"}`} style={{ background: c.hex }} />
             ))}
           </div>
         </fieldset>
 
-        <fieldset ref={sizeBlock} className="mt-5 scroll-mt-32">
-          <legend className="flex w-full items-center justify-between text-sm font-bold">
-            <span>Size{size ? <span className="font-normal">: {size.label} ({size.value})</span> : ""}</span>
-          </legend>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+        <fieldset ref={sizeBlock} className="mt-5 flex scroll-mt-32 items-start gap-3">
+          <legend className="float-left w-28 shrink-0 pt-1.5 text-[20px] font-semibold">Size:</legend>
+          <div className="flex flex-wrap gap-2">
             {sizes.map((s) => (
               <button
                 key={s.key}
@@ -172,75 +170,108 @@ export function ProductBuy(props: {
                   setSizeError(false);
                 }}
                 aria-pressed={s.key === sizeKey}
-                className={`h-12 min-w-14 border px-3 font-semibold transition-colors ${s.key === sizeKey ? "border-ink bg-ink text-bone" : "border-ink/25 hover:border-ink"}`}
+                title={s.value}
+                className={`h-11 min-w-12 rounded-md px-2.5 text-[16px] font-semibold transition-colors ${s.key === sizeKey ? "bg-leaf text-white" : "bg-signal hover:bg-signal-hover"}`}
               >
                 {s.label}
-                {s.priceDelta > 0 && <span className="ml-1 text-[10px] font-normal opacity-70">+{s.priceDelta}</span>}
+                {s.priceDelta > 0 && <span className="ml-0.5 text-[10px] font-normal opacity-80">+{s.priceDelta}</span>}
               </button>
             ))}
           </div>
-          {sizeError && <p role="alert" className="mt-2 text-sm font-semibold text-signal-2">Please choose a size first.</p>}
-          <SizeGuideButton sizes={sizes} whatsapp={whatsapp} />
         </fieldset>
+        {sizeError && <p role="alert" className="mt-2 pl-[7.75rem] text-sm font-semibold text-[#c62828]">Please choose a size first.</p>}
+        <div className="pl-[7.75rem]"><SizeGuideButton sizes={sizes} whatsapp={whatsapp} /></div>
 
-        <div ref={buyRow} className="mt-6 flex gap-2">
-          <div className="flex h-12 items-center border border-ink/25">
-            <button aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-full w-10 text-lg">−</button>
-            <span className="w-7 text-center font-semibold" aria-live="polite">{qty}</span>
-            <button aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(200, q + 1))} className="h-full w-10 text-lg">+</button>
+        <div className="mt-4 flex items-center gap-3">
+          <span className="w-28 shrink-0 text-[20px] font-semibold">Quantity:</span>
+          <div className="flex h-11 overflow-hidden rounded-md bg-signal text-[18px] font-semibold">
+            <button aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="w-12">−</button>
+            <span className="flex w-16 items-center justify-center bg-[#7fb571] text-white" aria-live="polite">{qty}</span>
+            <button aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(200, q + 1))} className="w-12">+</button>
           </div>
-          <button onClick={addToCart} className="btn btn-signal flex-1">Add to cart · {formatTaka(unit * qty)}</button>
-          <button onClick={() => toggleWish(p.id)} aria-pressed={wished} aria-label={wished ? "Remove from wishlist" : "Add to wishlist"} className={`flex h-12 w-12 shrink-0 items-center justify-center border transition-colors ${wished ? "border-signal text-signal" : "border-ink/25 hover:border-ink"}`}>
+          <button onClick={() => toggleWish(p.id)} aria-pressed={wished} aria-label={wished ? "Remove from wishlist" : "Add to wishlist"} className={`ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition-colors ${wished ? "border-[#e3262c] text-[#e3262c]" : "border-ink/25 hover:border-ink"}`}>
             <IconHeart className="h-5 w-5" filled={wished} />
           </button>
         </div>
-        <button onClick={buyNow} className="btn btn-ink mt-2 w-full">Buy now · Cash on Delivery</button>
+        <hr className="my-5 border-ink/25" />
 
-        {hasArt && <Link href={`/studio?product=${p.slug}&color=${color?.key ?? ""}`} className="group mt-3 flex items-center justify-between gap-3 bg-bottle px-4 py-3 text-bone transition-colors hover:bg-ink">
-          <span><b>Make it yours.</b> <span className="text-sm text-bone/80">Open this design in the studio and add your name.</span></span>
+        <div ref={buyRow} className="grid grid-cols-2 gap-4">
+          <button onClick={addToCart} className="btn btn-signal text-[19px] !font-medium">Add to Cart</button>
+          <button onClick={buyNow} className="btn btn-sky text-[19px]">Buy Now</button>
+        </div>
+        <p className="mt-2 text-center text-sm text-muted">Total {formatTaka(unit * qty)} · Cash on Delivery</p>
+
+        {hasArt && <Link href={`/studio?product=${p.slug}&color=${color?.key ?? ""}`} className="group mt-4 flex items-center justify-between gap-3 rounded-xl bg-bottle px-4 py-3 text-white transition-colors hover:bg-leaf">
+          <span><b>Make it yours.</b> <span className="text-sm text-white/85">Open this design in the studio and add your name.</span></span>
           <IconArrow className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" />
         </Link>}
 
         <TrustBar compact />
 
+        <h2 className="mt-10 text-[22px] font-semibold">Size Chart:</h2>
+        <table className="mt-3 w-full border-separate border-spacing-y-2 text-center text-[13px]">
+          <thead>
+            <tr className="outline outline-1 outline-ink/40"><th className="py-2 font-medium">Size</th><th className="font-medium">Chest</th><th className="font-medium">Length</th><th className="font-medium">Extra</th></tr>
+          </thead>
+          <tbody>
+            {sizes.map((s) => (
+              <tr key={s.key} className="outline outline-1 outline-ink/40">
+                <td className="py-2 font-semibold">{s.label}</td>
+                <td>{measure(s.value, "Chest")}</td>
+                <td>{measure(s.value, "Length")}</td>
+                <td>{s.priceDelta > 0 ? `+${formatTaka(s.priceDelta)}` : "–"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <h2 className="mt-10 text-[22px] font-semibold">Product Description:</h2>
+        <p className="mt-2 text-[14px] leading-relaxed">{p.description}</p>
+        <p className="mt-3 text-[14px] font-semibold">Detailed Specification:</p>
+        <p className="text-[14px] leading-relaxed">{fabricLabel}{fabricNote && `. ${fabricNote}`}<br />{styleLabel}</p>
+
         {shipping && (
-          <div className="mt-5 rounded-2xl bg-bone-2 p-4">
-            <p className="flex items-center gap-2 font-bold"><IconTruck className="h-5 w-5" /> Delivery charge <span className="font-bangla text-sm font-semibold text-muted">· ডেলিভারি চার্জ</span></p>
+          <>
+            <h2 className="mt-10 text-[22px] font-semibold">Delivery Options:</h2>
             <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
               {([["Kushtia", "কুষ্টিয়া", shipping.kushtia], ["Dhaka", "ঢাকা", shipping.dhaka], ["Other districts", "অন্যান্য জেলা", shipping.outside]] as const).map(([en, bn, fee]) => (
-                <div key={en} className="rounded-xl bg-bone px-2 py-2.5">
-                  <dt className="text-xs font-semibold leading-tight text-muted">{en}<span className="font-bangla block">{bn}</span></dt>
+                <div key={en} className="rounded-xl bg-pale px-2 py-2.5">
+                  <dt className="text-xs font-semibold leading-tight">{en}<span className="font-bangla block">{bn}</span></dt>
                   <dd className="mt-1 text-lg font-bold">{formatTaka(fee)}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-sm text-muted">
-              {shipping.freeAbove > 0 && <>Free delivery on orders over {formatTaka(shipping.freeAbove)}. </>}
-              Pay cash to the delivery person when your parcel arrives. <span className="font-bangla">পণ্য হাতে পেয়ে টাকা দিন।</span>
-            </p>
-          </div>
+            <div className="font-bangla mt-3 space-y-2 text-[14px] leading-relaxed">
+              <p>কুষ্টিয়ায় হোম ডেলিভারি {shipping.kushtia} টাকা, ঢাকায় {shipping.dhaka} টাকা এবং সারা বাংলাদেশে {shipping.outside} টাকা।</p>
+              <p>পণ্য হাতে পেয়ে ডেলিভারিম্যানকে টাকা পরিশোধ করুন (ক্যাশ অন ডেলিভারি)।</p>
+              {shipping.freeAbove > 0 && <p>{shipping.freeAbove} টাকার বেশি অর্ডারে ডেলিভারি ফ্রি।</p>}
+            </div>
+            <p className="mt-2 text-[13px] text-muted">{shippingEta}</p>
+          </>
         )}
 
         <div className="mt-6 divide-y divide-ink/15 border-y border-ink/15 text-sm">
-          <Detail title="Fabric and fit" open>
-            <p><b>{fabricLabel}</b>{fabricNote && `. ${fabricNote}`}</p>
-          </Detail>
-          <Detail title="Delivery"><p>{shippingEta} Cash on Delivery is available in all 64 districts.</p></Detail>
-          <Detail title="Returns"><p>{returnsNote}</p></Detail>
+          <Detail title="Returns and replacement"><p>{returnsNote}</p></Detail>
         </div>
       </div>
 
-      <div aria-hidden={!showBar} className={`fixed inset-x-0 bottom-[calc(68px+env(safe-area-inset-bottom))] z-40 border-t border-ink/15 bg-bone/95 px-4 py-3 backdrop-blur transition-transform duration-300 lg:hidden ${showBar ? "translate-y-0" : "pointer-events-none translate-y-full opacity-0"}`}>
+      <div aria-hidden={!showBar} className={`fixed inset-x-0 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 border-t border-ink/15 bg-white/95 px-4 py-3 backdrop-blur transition-transform duration-300 lg:hidden ${showBar ? "translate-y-0" : "pointer-events-none translate-y-full opacity-0"}`}>
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{p.name}</p>
             <p className="text-sm text-muted">{color?.label}{size ? ` · ${size.label}` : " · Choose a size"}</p>
           </div>
-          <button onClick={addToCart} tabIndex={showBar ? 0 : -1} className="btn btn-signal shrink-0 !px-5">Add · {formatTaka(unit * qty)}</button>
+          <button onClick={addToCart} tabIndex={showBar ? 0 : -1} className="btn btn-sky shrink-0 !px-5">Add · {formatTaka(unit * qty)}</button>
         </div>
       </div>
     </div>
   );
+}
+
+/** Pulls one measurement out of a size note such as 'Chest 40", Length 28"'. */
+function measure(value: string, label: string) {
+  const m = value.match(new RegExp(`${label}\\s*([\\d.]+)`, "i"));
+  return m ? `${m[1]}"` : "–";
 }
 
 function Detail({ title, open, children }: { title: string; open?: boolean; children: React.ReactNode }) {

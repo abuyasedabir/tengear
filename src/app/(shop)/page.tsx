@@ -1,24 +1,17 @@
-import Image from "next/image";
 import Link from "next/link";
-import { DesignTeaser } from "@/components/home/DesignTeaser";
+import { PopularSlider } from "@/components/home/PopularSlider";
 import { ProductTabs } from "@/components/home/ProductTabs";
-import { Hero } from "@/components/home/Hero";
+import { QuickDesigner } from "@/components/home/QuickDesigner";
 import { IconArrow, IconStar } from "@/components/icons";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductTee } from "@/components/Tee";
 import { TrustBar } from "@/components/TrustBar";
-import { contrastColor } from "@/lib/design";
 import { getBanners, getCollections, getGraphics, getOptions, getProducts, getSettings, getSocialPosts, getTestimonials } from "@/lib/store";
 
 export const revalidate = 300;
 
-const WHY = [
-  ["See it before you buy", "Every change appears on the shirt instantly, front and back. What you approve is what we print."],
-  ["Made for one, or for fifty", "There's no minimum order. One shirt with your name, or a matching set for the whole team."],
-  ["Your choice of fabric", "Pick the weight that suits you, from everyday combed cotton to thick heavyweight."],
-  ];
-
-const TICKER = "Ten Gear - make your own design";
+/** Colours offered in the quick designer, in the demo's order. */
+const DESIGNER_COLORS = ["ink", "bone", "bottle", "sand", "maroon"];
 
 export default async function HomePage() {
   const [settings, options, graphics, collections, featured, bestsellers, newest, banners, reviews, social] = await Promise.all([
@@ -35,145 +28,93 @@ export default async function HomePage() {
   ]);
 
   const swatches = options.colors.map((c) => ({ key: c.key, label: c.label, hex: c.value }));
-  const heroSwatches = swatches.filter((c) => ["ink", "bone", "sage", "sand", "bottle"].includes(c.key));
+  const designerSwatches = DESIGNER_COLORS.flatMap((k) => swatches.filter((c) => c.key === k));
+  const designs = graphics.filter((g) => g.svg).map((g) => ({ id: g.id, name: g.name, category: g.category }));
+
+  // Photographed products first, then the best sellers and featured shirts.
+  const seen = new Set<number>();
+  const popular = [...newest, ...bestsellers, ...featured]
+    .sort((a, b) => Number(b.images.length > 0) - Number(a.images.length > 0))
+    .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
+    .slice(0, 6)
+    .map((p) => ({ slug: p.slug, name: p.name, price: p.price, image: p.images[0], style: p.style, hex: p.hex, art: p.art }));
+
   const collectionTiles = await Promise.all(
     collections.slice(0, 3).map(async (c) => ({ collection: c, lead: (await getProducts({ collection: c.slug, limit: 1 }))[0] })),
   );
-  const hex = (key: string) => options.colors.find((c) => c.key === key)?.value;
-  const heroLooks = [
-    ["TenGear Mark", "ink"],
-    ["Kushtia in Bangla", "sage"],
-    ["Rickshaw Club", "bone"],
-    ["Cha Break", "sand"],
-    ["Bangladesh", "bottle"],
-  ].flatMap(([name, color]) => {
-    const g = graphics.find((x) => x.name === name);
-    const h = hex(color);
-    return g && h ? [{ graphicId: g.id, hex: h, name }] : [];
-  });
-  const photographed = [...newest, ...featured].find((p) => p.images.length > 0);
-  const spotlight = photographed ? { name: photographed.name, price: photographed.price, slug: photographed.slug, image: photographed.images[0] } : undefined;
   const [banner] = banners;
-  const mobilePay = [settings.payments.bkash.number && "bKash", settings.payments.nagad.number && "Nagad"].filter(Boolean).join(" or ");
-  const why = [...WHY, ["Pay the way you like", `Cash on Delivery across all 64 districts${mobilePay ? `, or pay ahead with ${mobilePay}` : ""}.`]];
 
   return (
     <>
-      <Hero hero={settings.hero} swatches={heroSwatches.length ? heroSwatches : swatches.slice(0, 5)} looks={heroLooks} spotlight={spotlight} />
+      <QuickDesigner swatches={designerSwatches.length ? designerSwatches : swatches.slice(0, 5)} designs={designs} />
 
-      <div className="overflow-hidden border-b border-ink/10 bg-bone py-3" aria-hidden="true">
-        <div className="ticker">
-          {Array.from({ length: 12 }, (_, i) => (
-            <span key={i} className="display flex items-center gap-6 pr-6 text-2xl">
-              {TICKER} <span className="h-2.5 w-2.5 rounded-full bg-signal" />
-            </span>
-          ))}
-        </div>
-      </div>
-
-      <TrustBar />
-
-      {/* Brand photography */}
-      <section className="grid bg-ink text-bone md:grid-cols-2">
-        <div className="relative min-h-[420px] md:min-h-[720px]">
-          <Image src="/brand/hem-stack.webp" alt="TenGear T-shirts stacked in white, black, sand and sage, showing the printed TenGear hem" fill sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
-        </div>
-        <div className="reveal relative flex flex-col justify-center overflow-hidden px-4 py-14 md:px-12 lg:px-20">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/badge-light.svg" alt="" width={120} height={120} loading="lazy" className="mb-8 h-24 w-24 md:h-28 md:w-28" />
-          <h2 className="display text-[clamp(3.5rem,7vw,7.5rem)]">{settings.store.tagline}</h2>
-          <p className="mt-5 max-w-md text-bone/75">Gear Up Your Style With TenGear. Soft, heavy oversized tees, finished with our name on the hem.</p>
-          <Link href="/shop" className="btn btn-line-light mt-8 self-start">Shop the collection <IconArrow /></Link>
-        </div>
-      </section>
+      <PopularSlider slides={popular} />
 
       <ProductTabs
         tabs={[
           { key: "new", label: "New arrivals", href: "/shop?flag=new", cards: newest.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />) },
-          { key: "best", label: "Best sellers", href: "/shop?flag=bestseller", cards: bestsellers.map((p) => <ProductCard key={p.id} product={p} />) },
+          { key: "best", label: "Top selling", href: "/shop?flag=bestseller", cards: bestsellers.map((p) => <ProductCard key={p.id} product={p} />) },
           { key: "featured", label: "Featured", href: "/shop?flag=featured", cards: featured.map((p) => <ProductCard key={p.id} product={p} />) },
         ]}
       />
 
-      <DesignTeaser swatches={swatches.slice(0, 7)} />
+      <TrustBar />
 
       {/* Collections */}
-      <section className="wrap py-16 md:py-24">
-        <Heading eyebrow="Collections" title="Pick your signal" href="/shop" cta="All products" />
-        <div className="mt-8 grid gap-3 md:grid-cols-12">
-          {collectionTiles.map(({ collection, lead }, i) => (
-            <Link
-              key={collection.id}
-              href={`/shop?collection=${collection.slug}`}
-              className={`reveal group relative flex min-h-[420px] overflow-hidden md:min-h-[600px] ${i === 0 ? "bg-ink text-bone md:col-span-6" : i === 1 ? "bg-bone-2 text-ink md:col-span-3" : "bg-signal text-ink md:col-span-3"}`}
-            >
-              {lead?.images[0] ? (
-                <>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={lead.images[0]} alt={lead.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out-soft group-hover:scale-105" />
-                  <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
-                </>
-              ) : lead && (
-                <div className="absolute inset-0 flex items-center justify-center p-6 pb-24 transition-transform duration-700 ease-out-soft group-hover:scale-105">
-                  <ProductTee style={lead.style} color={i === 0 ? (lead.swatches.find((c) => contrastColor(c.hex) === "#111111")?.hex ?? lead.hex) : lead.hex} art={lead.art} className="h-full w-full" title={lead.name} />
+      {collectionTiles.length > 0 && (
+        <section className="wrap py-14 md:py-20">
+          <Heading title="Collections" href="/shop" cta="All products" />
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {collectionTiles.map(({ collection, lead }) => (
+              <Link key={collection.id} href={`/shop?collection=${collection.slug}`} className="group relative flex min-h-[360px] overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#9b98b5,#56536f)] text-white shadow-[0_6px_16px_rgba(0,0,0,0.2)] md:min-h-[460px]">
+                {lead?.images[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={lead.images[0]} alt={lead.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
+                ) : lead && (
+                  <div className="absolute inset-0 flex items-center justify-center p-6 pb-24 transition-transform duration-700 group-hover:scale-105">
+                    <ProductTee style={lead.style} color={lead.hex} art={lead.art} className="h-full w-full" title={lead.name} />
+                  </div>
+                )}
+                <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
+                <div className="relative mt-auto w-full p-5">
+                  <h3 className="text-3xl font-bold">{collection.name}</h3>
+                  <p className="mt-1 flex items-center justify-between gap-2 text-sm opacity-90">{collection.tagline} <IconArrow className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" /></p>
                 </div>
-              )}
-              <div className={`relative mt-auto w-full p-5 ${lead?.images[0] ? "text-white" : ""}`}>
-                <h3 className="display text-[clamp(2.75rem,4.5vw,4.5rem)]">{collection.name}</h3>
-                <p className="mt-2 flex items-center justify-between gap-2 text-sm opacity-90">{collection.tagline} <IconArrow className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" /></p>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-
-      {/* Promotional banner */}
-      {banner && (
-        <section className={`${banner.theme === "bottle" ? "bg-bottle text-bone" : banner.theme === "ink" ? "bg-ink text-bone" : banner.theme === "bone" ? "bg-bone-2 text-ink" : "bg-signal text-ink"} relative overflow-hidden`}>
-          {banner.imageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={banner.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />
-          )}
-          <div className="wrap relative flex flex-col items-start justify-between gap-6 py-14 md:flex-row md:items-end md:py-20">
-            <div className="reveal">
-              {banner.eyebrow && <p className="spec opacity-80">{banner.eyebrow}</p>}
-              <h2 className="display mt-3 max-w-4xl text-[clamp(3.25rem,8vw,8rem)]">{banner.title}</h2>
-              {banner.subtitle && <p className="mt-4 max-w-xl opacity-90">{banner.subtitle}</p>}
-            </div>
-            {banner.ctaLabel && <Link href={banner.ctaHref} className="btn shrink-0 bg-ink text-bone hover:bg-bone hover:text-ink">{banner.ctaLabel} <IconArrow /></Link>}
+              </Link>
+            ))}
           </div>
         </section>
       )}
 
-      {/* Why TenGear */}
-      <section className="bg-ink text-bone">
-        <div className="wrap grid gap-10 py-16 md:grid-cols-12 md:py-24">
-          <div className="md:col-span-5">
-            <p className="spec text-bone/60">Why TenGear</p>
-            <h2 className="display mt-4 text-[clamp(3.25rem,6.5vw,6.5rem)]">Every shirt has a spec.</h2>
-          </div>
-          <dl className="md:col-span-7">
-            {why.map(([title, body], i) => (
-              <div key={title} className="reveal grid gap-1 border-t border-bone/20 py-5 sm:grid-cols-[3rem_1fr_1.3fr] sm:gap-4">
-                <span className="spec pt-1 text-signal">0{i + 1}</span>
-                <dt className="text-lg font-bold">{title}</dt>
-                <dd className="text-sm leading-relaxed text-bone/70">{body}</dd>
+      {/* Promotional banner */}
+      {banner && (
+        <section className="wrap pb-14 md:pb-20">
+          <div className="relative overflow-hidden rounded-2xl bg-bottle text-white">
+            {banner.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={banner.imageUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+            )}
+            <div className="relative flex flex-col items-start justify-between gap-6 p-7 md:flex-row md:items-end md:p-12">
+              <div>
+                {banner.eyebrow && <p className="text-sm font-semibold opacity-80">{banner.eyebrow}</p>}
+                <h2 className="display mt-2 max-w-3xl text-[clamp(2rem,4.5vw,3.75rem)]">{banner.title}</h2>
+                {banner.subtitle && <p className="mt-3 max-w-xl opacity-90">{banner.subtitle}</p>}
               </div>
-            ))}
-          </dl>
-        </div>
-      </section>
+              {banner.ctaLabel && <Link href={banner.ctaHref} className="btn btn-sky shrink-0">{banner.ctaLabel} <IconArrow /></Link>}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Reviews: only shown when there are reviews to show */}
       {reviews.length > 0 && (
-        <section className="wrap py-16 md:py-24">
-          <Heading eyebrow="Customer reviews" title="Word gets around" />
-          <div className="mt-8 grid gap-3 md:grid-cols-3">
+        <section className="wrap pb-14 md:pb-20">
+          <Heading title="Customer reviews" />
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
             {reviews.slice(0, 6).map((r) => (
-              <figure key={r.id} className="reveal flex flex-col justify-between gap-8 bg-bone-2 p-6">
+              <figure key={r.id} className="flex flex-col justify-between gap-6 rounded-2xl bg-pale p-6">
                 <div>
-                  <div className="flex gap-0.5 text-signal" aria-label={`${r.rating} out of 5 stars`}>
+                  <div className="flex gap-0.5 text-leaf" aria-label={`${r.rating} out of 5 stars`}>
                     {Array.from({ length: 5 }, (_, i) => <IconStar key={i} className={`h-4 w-4 ${i < r.rating ? "" : "opacity-20"}`} />)}
                   </div>
                   <blockquote className="mt-4 text-lg font-medium leading-snug">“{r.quote}”</blockquote>
@@ -187,13 +128,13 @@ export default async function HomePage() {
 
       {/* Social */}
       {social.length > 0 && (
-        <section className={`wrap pb-16 md:pb-24 ${reviews.length === 0 ? "pt-16 md:pt-24" : ""}`}>
-          <Heading eyebrow="Follow along" title="Up close" href={settings.store.instagram || undefined} cta={settings.store.instagram ? "Follow us" : undefined} external />
-          <div className="mt-8 grid grid-cols-2 gap-1.5 md:grid-cols-6">
-            {social.slice(0, 6).map((post, i) => {
+        <section className="wrap pb-16 md:pb-24">
+          <Heading title="Up close" href={settings.store.instagram || undefined} cta={settings.store.instagram ? "Follow us" : undefined} external />
+          <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-6">
+            {social.slice(0, 6).map((post) => {
               const href = post.href || settings.store.instagram || (post.product ? `/product/${post.product.slug}` : "/shop");
               return (
-                <a key={post.id} href={href} className={`group relative block aspect-square overflow-hidden ${["bg-ink", "bg-signal", "bg-bone-2", "bg-bottle", "bg-bone-3", "bg-ink-2"][i % 6]}`} aria-label={post.caption || post.product?.name || "TenGear post"}>
+                <a key={post.id} href={href} className="group relative block aspect-square overflow-hidden rounded-xl bg-pale" aria-label={post.caption || post.product?.name || "TenGear post"}>
                   {post.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={post.imageUrl} alt={post.caption} loading="lazy" className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -210,18 +151,16 @@ export default async function HomePage() {
   );
 }
 
-function Heading({ eyebrow, title, href, cta, external }: { eyebrow: string; title: string; href?: string; cta?: string; external?: boolean }) {
+/** Centred title with a thin rule under it, as in the demo. */
+function Heading({ title, href, cta, external }: { title: string; href?: string; cta?: string; external?: boolean }) {
   return (
-    <div className="flex items-end justify-between gap-4">
-      <div>
-        <p className="spec text-muted">{eyebrow}</p>
-        <h2 className="display mt-3 text-[clamp(3rem,7vw,7rem)]">{title}</h2>
-      </div>
+    <div className="text-center">
+      <h2 className="mx-auto w-fit min-w-[60%] border-b border-ink/40 px-4 pb-1 text-[22px] md:text-3xl">{title}</h2>
       {href && cta && (
         external ? (
-          <a href={href} target="_blank" rel="noopener" className="mb-2 hidden shrink-0 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:flex">{cta} <IconArrow className="h-4 w-4" /></a>
+          <a href={href} target="_blank" rel="noopener" className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">{cta} <IconArrow className="h-4 w-4" /></a>
         ) : (
-          <Link href={href} className="mb-2 hidden shrink-0 items-center gap-2 text-sm font-semibold underline-offset-4 hover:underline sm:flex">{cta} <IconArrow className="h-4 w-4" /></Link>
+          <Link href={href} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">{cta} <IconArrow className="h-4 w-4" /></Link>
         )
       )}
     </div>

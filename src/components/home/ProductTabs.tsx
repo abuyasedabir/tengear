@@ -14,26 +14,23 @@ export function ProductTabs({ tabs }: { tabs: Tab[] }) {
   if (!tab) return null;
 
   return (
-    <section className="wrap py-16 md:py-24">
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div className="min-w-0 flex-1">
-          <p className="spec text-muted">Shop the drop</p>
-          <div role="tablist" aria-label="Product groups" className="mt-3 flex flex-wrap gap-x-6 gap-y-1 md:gap-x-10">
-            {shown.map((t) => (
-              <button
-                key={t.key}
-                role="tab"
-                aria-selected={t.key === tab.key}
-                onClick={() => setActive(t.key)}
-                className={`display relative pb-2 text-[clamp(1.85rem,3.6vw,3.75rem)] transition-colors ${t.key === tab.key ? "text-ink" : "text-ink/25 hover:text-ink/60"}`}
-              >
-                {t.label}
-                <span className={`absolute inset-x-0 bottom-0 h-1 origin-left bg-signal transition-transform duration-300 ${t.key === tab.key ? "scale-x-100" : "scale-x-0"}`} />
-              </button>
-            ))}
-          </div>
+    <section className="wrap py-12 md:py-20">
+      <div className="text-center">
+        <p className="mx-auto w-fit min-w-[60%] border-b border-ink/40 px-4 pb-1 text-[22px] md:text-3xl">Shop the drop</p>
+        <div role="tablist" aria-label="Product groups" className="mt-5 flex flex-wrap justify-center gap-2">
+          {shown.map((t) => (
+            <button
+              key={t.key}
+              role="tab"
+              aria-selected={t.key === tab.key}
+              onClick={() => setActive(t.key)}
+              className={`rounded-lg px-5 py-2.5 text-[15px] font-semibold transition-colors md:text-lg ${t.key === tab.key ? "bg-[#6aa25f] text-white shadow-[0_3px_6px_rgba(0,0,0,0.25)]" : "bg-signal hover:bg-signal-hover"}`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        <Link href={tab.href} className="mb-3 flex items-center gap-2 text-base font-semibold underline-offset-4 hover:underline">
+        <Link href={tab.href} className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">
           See all <IconArrow className="h-4 w-4" />
         </Link>
       </div>

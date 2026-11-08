@@ -18,12 +18,12 @@ export function Footer({ settings }: { settings: StoreSettings }) {
   const linkStyle = "transition-colors hover:text-signal";
 
   return (
-    <footer className="overflow-hidden bg-ink text-bone">
+    <footer className="overflow-hidden bg-bottle text-white">
       <div className="wrap pt-16 md:pt-24">
         <div className="grid gap-14 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-5">
             <Logo light size="lg" />
-            <p className="display mt-8 max-w-xl text-[clamp(3rem,5vw,5.5rem)]">{store.tagline}</p>
+            <p className="display mt-8 max-w-xl text-[clamp(2.25rem,4vw,4rem)]">{store.tagline}</p>
             <p className="mt-5 text-xl text-bone/80">Gear Up Your Style With TenGear</p>
             <p className="font-bangla mt-2 text-xl font-medium">নিজের ডিজাইন, নিজের পরিচয়।</p>
             <Link href="/studio" className="btn btn-signal mt-8 !min-h-14 !px-7 text-lg">Design your own <IconArrow className="arrow h-5 w-5" /></Link>
@@ -51,7 +51,7 @@ export function Footer({ settings }: { settings: StoreSettings }) {
               ]}
             />
             <div className="col-span-2 sm:col-span-1">
-              <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-signal">Find us</h2>
+              <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-pale">Find us</h2>
               <address className="mt-5 space-y-3 text-lg not-italic">
                 <p>{store.address}</p>
                 {store.phone && <p><a className={linkStyle} href={`tel:${store.phone.replace(/\s/g, "")}`}>{store.phone}</a></p>}
@@ -86,7 +86,7 @@ export function Footer({ settings }: { settings: StoreSettings }) {
 function FooterCol({ title, links }: { title: string; links: string[][] }) {
   return (
     <div>
-      <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-signal">{title}</h2>
+      <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-pale">{title}</h2>
       <ul className="mt-5 space-y-3 text-lg">
         {links.map(([href, label]) => (
           <li key={label}><Link href={href} className="transition-colors hover:text-signal">{label}</Link></li>

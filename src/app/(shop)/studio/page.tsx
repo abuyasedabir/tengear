@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Add your text, photos and logos to a T-shirt and see it live, front and back. No design skills needed.",
 };
 
-type Search = { product?: string; color?: string; text?: string; edit?: string; style?: string };
+type Search = { product?: string; color?: string; text?: string; edit?: string; style?: string; graphic?: string; side?: string };
 
 export default async function StudioPage({ searchParams }: { searchParams: Promise<Search> }) {
   const params = await searchParams;
@@ -28,6 +28,8 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         color: params.color,
         style: params.style,
         text: params.text?.slice(0, 40),
+        graphic: Number(params.graphic) || undefined,
+        side: params.side === "back" ? "back" : "front",
         editKey: params.edit,
         product: product ? { name: product.name, style: product.style, art: product.art, color: product.colors[0] } : undefined,
       }}

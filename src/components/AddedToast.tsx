@@ -18,7 +18,7 @@ export function AddedToast() {
   if (!lastAdded) return null;
 
   return (
-    <div role="status" className="rise fixed bottom-[calc(84px+env(safe-area-inset-bottom))] left-4 right-4 z-[70] lg:bottom-4 border border-ink bg-bone p-4 shadow-2xl sm:left-auto sm:w-96">
+    <div role="status" className="rise fixed bottom-[calc(92px+env(safe-area-inset-bottom))] left-4 right-4 z-[70] lg:bottom-4 border border-ink bg-bone p-4 shadow-2xl sm:left-auto sm:w-96">
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-bottle text-white"><IconCheck className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">

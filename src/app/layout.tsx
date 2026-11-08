@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, DM_Mono, Hind_Siliguri } from "next/font/google";
+import { Archivo, DM_Mono, Hind_Siliguri, Montserrat } from "next/font/google";
 import "./globals.css";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
+const mont = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-mont", display: "swap" });
 const dmMono = DM_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-dmmono", display: "swap" });
 const hind = Hind_Siliguri({ subsets: ["bengali"], weight: ["500", "700"], variable: "--font-hind", display: "swap", preload: false });
 
@@ -18,11 +19,11 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#0b1411", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#386b3a", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${archivo.variable} ${dmMono.variable} ${hind.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${mont.variable} ${dmMono.variable} ${hind.variable}`}>
       <body className="min-h-screen">{children}</body>
     </html>
   );

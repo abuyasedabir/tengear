@@ -3,20 +3,25 @@
 @theme {
   --color-ink: #0b1411;
   --color-ink-2: #16211d;
-  --color-bone: #f2f0e9;
-  --color-bone-2: #e6e3d9;
-  --color-bone-3: #d6d2c5;
-  --color-signal: #ff6a1a;
-  --color-signal-hover: #ff8a4a;
-  /* Darker orange for small text on the light background. */
-  --color-signal-2: #b4440b;
-  --color-bottle: #0f4a38;
+  /* Demo palette: white pages, leaf greens, a sky-blue action colour. */
+  --color-bone: #ffffff;
+  --color-bone-2: #eef5ec;
+  --color-bone-3: #c4d3c0;
+  --color-signal: #a1cc95;
+  --color-signal-hover: #8fbf82;
+  /* Dark green for small text and selected states. */
+  --color-signal-2: #2f6534;
+  --color-leaf: #2f6534;
+  --color-pale: #d6edd1;
+  --color-sky: #5bc8f5;
+  --color-sky-hover: #3dbbef;
+  --color-bottle: #386b3a;
   /* The colours of the Bangladeshi flag, used together for the sun on green. */
   --color-flag-red: #f42a41;
   --color-flag-green: #006a4e;
   --color-muted: #5e6660;
 
-  --font-sans: var(--font-archivo), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-mont), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-dmmono), ui-monospace, monospace;
   --font-bangla: var(--font-hind), var(--font-archivo), sans-serif;
 
@@ -58,14 +63,12 @@ button:disabled {
   cursor: not-allowed;
 }
 
-/* Condensed black display type: the brand's voice. */
+/* Bold rounded headings, as in the demo design. */
 .display {
   font-family: var(--font-sans);
-  font-stretch: 62%;
-  font-weight: 900;
-  text-transform: uppercase;
-  line-height: 0.88;
-  letter-spacing: -0.005em;
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
 }
 
 /* Spec-sheet labels, like the print on a garment tag. */
@@ -112,9 +115,9 @@ button:disabled {
   gap: 0.6rem;
   min-height: 3rem;
   padding: 0.75rem 1.5rem;
-  font-weight: 700;
-  font-size: 0.9375rem;
-  font-stretch: 90%;
+  font-weight: 600;
+  font-size: 1rem;
+  border-radius: 0.6rem;
   transition: background-color 0.2s, color 0.2s, transform 0.2s var(--ease-out-soft), border-color 0.2s;
 }
 .btn:active:not(:disabled) {
@@ -129,6 +132,21 @@ button:disabled {
 }
 .btn-signal:hover:not(:disabled) {
   background: var(--color-signal-hover);
+}
+/* The demo's sky-blue button for the main action: Buy now, Checkout, Confirm order. */
+.btn-sky {
+  background: var(--color-sky);
+  color: var(--color-ink);
+}
+.btn-sky:hover:not(:disabled) {
+  background: var(--color-sky-hover);
+}
+.btn-leaf {
+  background: var(--color-leaf);
+  color: #fff;
+}
+.btn-leaf:hover:not(:disabled) {
+  background: var(--color-bottle);
 }
 .btn-ink {
   background: var(--color-ink);
@@ -167,13 +185,15 @@ button:disabled {
   min-height: 2.875rem;
   padding: 0.625rem 0.75rem;
   background: #fff;
-  border: 1.5px solid var(--color-bone-3);
+  border: 1px solid #8a948a;
+  border-radius: 0.5rem;
   font-size: 1rem;
   transition: border-color 0.15s;
 }
 .field:focus {
   outline: none;
-  border-color: var(--color-ink);
+  border-color: var(--color-bottle);
+  box-shadow: 0 0 0 3px rgb(161 204 149 / 0.45);
 }
 .field-label {
   display: block;

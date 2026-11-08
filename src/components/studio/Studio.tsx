@@ -27,6 +27,9 @@ type Props = {
     text?: string;
     editKey?: string;
     product?: { name: string; style: string; art: ProductArt; color: string };
+    /** A library design picked on the home page, placed ready on the shirt. */
+    graphic?: number;
+    side?: "front" | "back";
   };
 };
 
@@ -125,6 +128,18 @@ export function Studio({ options, graphics, fees, initial }: Props) {
       }
       if (initial.color) start.color = initial.color;
       if (initial.style) start.style = initial.style;
+      const picked = initial.graphic ? graphics.find((x) => x.id === initial.graphic) : undefined;
+      if (picked) {
+        const hex = options.colors.find((c) => c.key === (start.color ?? config.color))?.value ?? colorHex;
+        const color = picked.recolorable ? contrastColor(hex) : undefined;
+        const side = initial.side ?? "front";
+        startLayers = [{
+          id: newId(), type: "image", side, source: "graphic", graphicId: picked.id, name: picked.name, aspect: picked.aspect,
+          w: side === "front" ? 200 : 220, x: 300, y: side === "front" ? 290 : 280, rotation: 0,
+          color, src: picked.imageUrl ?? graphicUrl(picked.id, color ?? contrastColor(hex)),
+        }];
+        setSide(side);
+      }
       if (initial.text) {
         const hex = options.colors.find((c) => c.key === (start.color ?? config.color))?.value ?? colorHex;
         startLayers = [...startLayers, makeText(initial.text, contrastColor(hex), "front")];
