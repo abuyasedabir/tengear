@@ -5,8 +5,10 @@ import { useEffect } from "react";
 import { useCart } from "@/lib/cart";
 import { formatTaka } from "@/lib/bd";
 import { IconCheck, IconClose } from "./icons";
+import { useT } from "./LangProvider";
 
 export function AddedToast() {
+  const t = useT();
   const { lastAdded, dismissAdded } = useCart();
 
   useEffect(() => {
@@ -22,16 +24,16 @@ export function AddedToast() {
       <div className="flex items-start gap-3">
         <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-bottle text-white"><IconCheck className="h-4 w-4" /></span>
         <div className="min-w-0 flex-1">
-          <p className="font-bold">Added to your cart</p>
+          <p className="font-bold">{t("Added to your cart")}</p>
           <p className="truncate text-sm text-muted">
-            {lastAdded.name} · {lastAdded.colorLabel} · {lastAdded.size} · {formatTaka(lastAdded.unitPrice)}
+            {lastAdded.name} · {t(lastAdded.colorLabel)} · {lastAdded.size} · {formatTaka(lastAdded.unitPrice)}
           </p>
         </div>
-        <button onClick={dismissAdded} aria-label="Dismiss" className="-m-1 p-1"><IconClose className="h-5 w-5" /></button>
+        <button onClick={dismissAdded} aria-label={t("Dismiss")} className="-m-1 p-1"><IconClose className="h-5 w-5" /></button>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button onClick={dismissAdded} className="btn btn-line !min-h-10 !py-2 text-sm">Keep shopping</button>
-        <Link href="/cart" onClick={dismissAdded} className="btn btn-ink !min-h-10 !py-2 text-sm">View cart</Link>
+        <button onClick={dismissAdded} className="btn btn-line !min-h-10 !py-2 text-sm">{t("Keep shopping")}</button>
+        <Link href="/cart" onClick={dismissAdded} className="btn btn-ink !min-h-10 !py-2 text-sm">{t("View cart")}</Link>
       </div>
     </div>
   );

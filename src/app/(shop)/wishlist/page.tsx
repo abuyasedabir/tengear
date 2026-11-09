@@ -4,11 +4,13 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ProductTee } from "@/components/Tee";
 import { WishButton } from "@/components/WishButton";
+import { useT } from "@/components/LangProvider";
 import { formatTaka } from "@/lib/bd";
 import { useCart } from "@/lib/cart";
 import type { ProductView } from "@/lib/store";
 
 export default function WishlistPage() {
+  const t = useT();
   const { wishlist, ready } = useCart();
   const [products, setProducts] = useState<ProductView[] | null>(null);
   const ids = wishlist.join(",");
@@ -29,11 +31,11 @@ export default function WishlistPage() {
 
   return (
     <div className="wrap min-h-[60vh] py-8 md:py-12">
-      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">Wishlist</h1>
+      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">{t("Wishlist")}</h1>
       {shown && shown.length === 0 && (
         <div className="mt-6">
-          <p className="text-muted">Tap the heart on any shirt to save it here for later.</p>
-          <Link href="/shop" className="btn btn-ink mt-5">Browse shirts</Link>
+          <p className="text-muted">{t("Tap the heart on any shirt to save it here for later.")}</p>
+          <Link href="/shop" className="btn btn-ink mt-5">{t("Browse shirts")}</Link>
         </div>
       )}
       <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-8 md:grid-cols-3 lg:grid-cols-4">

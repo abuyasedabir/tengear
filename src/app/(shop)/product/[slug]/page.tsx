@@ -3,12 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ProductBuy } from "@/components/ProductBuy";
 import { ProductCard } from "@/components/ProductCard";
+import { getT } from "@/lib/i18n-server";
 import { getCategories, getOptions, getProductBySlug, getProducts, getSettings } from "@/lib/store";
-
-export const revalidate = 300;
-export function generateStaticParams() {
-  return [];
-}
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -26,7 +22,7 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug((await params).slug);
   if (!product) notFound();
 
-  const [options, categories, settings] = await Promise.all([getOptions(), getCategories(), getSettings()]);
+  const [t, options, categories, settings] = await Promise.all([getT(), getOptions(), getCategories(), getSettings()]);
   const category = categories.find((c) => c.id === product.categoryId);
   const related = (await getProducts({ category: category?.slug, limit: 5 })).filter((p) => p.id !== product.id).slice(0, 4);
 
@@ -48,8 +44,8 @@ export default async function ProductPage({ params }: Props) {
   return (
     <div className="wrap py-6 md:py-10">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <nav aria-label="Breadcrumb" className="spec mb-5 flex flex-wrap gap-2 text-muted">
-        <Link href="/shop" className="hover:text-ink">Shop</Link>
+      <nav aria-label={t("Breadcrumb")} className="spec mb-5 flex flex-wrap gap-2 text-muted">
+        <Link href="/shop" className="hover:text-ink">{t("Shop")}</Link>
         {category && <><span>/</span><Link href={`/shop?category=${category.slug}`} className="hover:text-ink">{category.name}</Link></>}
         <span>/</span><span className="text-ink">{product.code}</span>
       </nav>
@@ -68,7 +64,7 @@ export default async function ProductPage({ params }: Props) {
 
       {related.length > 0 && (
         <section className="mt-20 border-t border-ink/15 pt-10">
-          <h2 className="display text-[clamp(2.25rem,6vw,4rem)]">You might also like</h2>
+          <h2 className="display text-[clamp(2.25rem,6vw,4rem)]">{t("You might also like")}</h2>
           <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 lg:grid-cols-4">
             {related.map((p) => <ProductCard key={p.id} product={p} />)}
           </div>

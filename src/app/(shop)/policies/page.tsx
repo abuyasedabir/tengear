@@ -1,20 +1,20 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n-server";
 import { getSettings } from "@/lib/store";
 
-export const revalidate = 300;
 export const metadata: Metadata = { title: "Delivery, Returns & Policies" };
 
 export default async function PoliciesPage() {
-  const { policies } = await getSettings();
+  const [t, { policies }] = await Promise.all([getT(), getSettings()]);
   const sections = [
-    ["shipping", "Delivery", policies.shipping],
-    ["returns", "Returns", policies.returns],
-    ["privacy", "Privacy", policies.privacy],
-    ["terms", "Terms", policies.terms],
+    ["shipping", t("Delivery"), policies.shipping],
+    ["returns", t("Returns"), policies.returns],
+    ["privacy", t("Privacy"), policies.privacy],
+    ["terms", t("Terms"), policies.terms],
   ];
   return (
     <div className="wrap py-10 md:py-16">
-      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">The fine print</h1>
+      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">{t("The fine print")}</h1>
       <div className="mt-10 max-w-3xl divide-y divide-ink/15 border-y border-ink/15">
         {sections.map(([id, title, body]) => (
           <section key={id} id={id} className="scroll-mt-24 py-8">

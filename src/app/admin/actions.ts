@@ -10,6 +10,7 @@ import { endSession, requireAdmin, startSession } from "@/lib/auth";
 import { allow, clientIp } from "@/lib/rate-limit";
 import { mergeSettings, type StoreSettings } from "@/lib/settings-defaults";
 import { getSettings } from "@/lib/store";
+import { ensureBulkTable } from "@/lib/bulk";
 
 export type FormResult = { ok: boolean; message: string } | null;
 
@@ -80,6 +81,18 @@ export async function updateOrder(_: FormResult, f: FormData): Promise<FormResul
 
   await db.update(s.orders).set({ status, paymentStatus, adminNote: str(f, "adminNote", 2000), updatedAt: Date.now() }).where(eq(s.orders.id, id));
   if (status !== order.status || note) await db.insert(s.orderEvents).values({ orderId: id, status, note });
+  revalidatePath("/admin", "layout");
+  return saved;
+}
+
+/* ---------- Bulk requests ---------- */
+
+export async function updateBulk(_: FormResult, f: FormData): Promise<FormResult> {
+  await requireAdmin();
+  await ensureBulkTable();
+  const status = str(f, "status") as s.BulkStatus;
+  if (!s.BULK_STATUSES.includes(status)) return fail("Please choose a valid status.");
+  await db.update(s.bulkRequests).set({ status, adminNote: str(f, "adminNote", 2000) }).where(eq(s.bulkRequests.id, int(f, "id")));
   revalidatePath("/admin", "layout");
   return saved;
 }
@@ -387,6 +400,12 @@ export async function saveSettings(_: FormResult, f: FormData): Promise<FormResu
         nagad: { enabled: bool(f, "nagadEnabled"), number: nagadNumber, accountType: str(f, "nagadType", 20) || "Personal" },
       },
     };
+  } else if (section === "bulk") {
+    const tiers = [1, 2, 3]
+      .map((i) => ({ min: money(f, `tierMin${i}`), off: Math.min(90, money(f, `tierOff${i}`)) }))
+      .filter((t) => t.min > 0 && t.off > 0)
+      .sort((a, b) => a.min - b.min);
+    next = { ...current, bulk: { minQty: Math.max(2, money(f, "minQty")), tiers } };
   } else {
     return fail("Unknown settings section.");
   }

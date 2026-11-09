@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useT } from "./LangProvider";
 import { IconCash, IconEye, IconSwap, IconTruck } from "./icons";
 
 /**
@@ -6,11 +9,12 @@ import { IconCash, IconEye, IconSwap, IconTruck } from "./icons";
  * a way out if something is wrong, and confidence the shirt matches the picture.
  */
 export function TrustBar({ compact = false }: { compact?: boolean }) {
+  const t = useT();
   const items = [
-    { icon: IconCash, title: "Cash on Delivery", body: "Pay when your shirt arrives." },
-    { icon: IconTruck, title: "All 64 districts", body: "Delivered to your door, anywhere in Bangladesh." },
-    { icon: IconSwap, title: "Easy replacement", body: "Damaged, misprinted or wrong size? We replace it.", href: "/policies#returns" },
-    { icon: IconEye, title: "What you see is what we print", body: "Your live preview is the shirt we make." },
+    { icon: IconCash, title: t("Cash on Delivery"), body: t("Pay when your shirt arrives.") },
+    { icon: IconTruck, title: t("All 64 districts"), body: t("Delivered to your door, anywhere in Bangladesh.") },
+    { icon: IconSwap, title: t("Easy replacement"), body: t("Damaged, misprinted or wrong size? We replace it."), href: "/policies#returns" },
+    { icon: IconEye, title: t("What you see is what we print"), body: t("Your live preview is the shirt we make.") },
   ];
 
   if (compact) {
@@ -27,7 +31,7 @@ export function TrustBar({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <section aria-label="Why shop with TenGear" className="py-6 md:py-10">
+    <section aria-label={t("Why shop with TenGear")} className="py-6 md:py-10">
       <ul className="wrap grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
         {items.map(({ icon: Icon, title, body, href }) => (
           <li key={title} className="flex flex-col items-start gap-3 rounded-2xl bg-bone-2 p-4 transition-shadow hover:shadow-[var(--shadow-soft)] sm:flex-row md:gap-4 md:p-5">
@@ -38,7 +42,7 @@ export function TrustBar({ compact = false }: { compact?: boolean }) {
               <b className="block text-base leading-tight md:text-lg">{title}</b>
               <span className="mt-1 block text-sm text-ink/70 md:text-[15px]">
                 {body}
-                {href && <> <Link href={href} className="underline underline-offset-2">Details</Link></>}
+                {href && <> <Link href={href} className="underline underline-offset-2">{t("Details")}</Link></>}
               </span>
             </span>
           </li>

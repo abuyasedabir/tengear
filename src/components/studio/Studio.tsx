@@ -16,6 +16,8 @@ import { EFFECTS } from "@/lib/effects";
 import { priceCustom, sumLines, type PrintFees } from "@/lib/pricing";
 import { canvasToBlob, prepareAndUpload, renderPreview, uploadBlob } from "@/lib/render";
 import type { Option } from "@/lib/store";
+import { useT } from "../LangProvider";
+import { translateLine } from "@/lib/i18n";
 
 type GraphicItem = { id: number; name: string; category: string; aspect: number; imageUrl: string | null; recolorable: boolean };
 type Tab = "shirt" | "ideas" | "text" | "upload" | "graphics" | "layers";
@@ -67,6 +69,7 @@ const PLACEMENTS: Record<Side, { label: string; x: number; y: number; w: number 
 type Config = { style: string; color: string; size: string; fit: string; fabric: string };
 
 export function Studio({ options, graphics, fees, initial }: Props) {
+  const tr = useT();
   const router = useRouter();
   const { items, add, replace } = useCart();
 
@@ -302,7 +305,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
     commit(next);
     setSelectedId(null);
     setSide(next.some((l) => l.side === "front") ? "front" : "back");
-    setMessage({ tone: "info", text: `${tpl.name} added. Tap any word on the shirt to change it, or press Undo to go back.` });
+    setMessage({ tone: "info", text: tr("{name} added. Tap any word on the shirt to change it, or press Undo to go back.", { name: tr(tpl.name) }) });
   }
 
   async function onUpload(files: FileList | null) {
@@ -318,7 +321,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
       addLayer({ id: newId(), type: "image", side, source: "upload", src: url, name: file.name.slice(0, 100), aspect, w, x: place.x, y: place.y, rotation: 0 });
       // Sharpness at the default print width of about 8.5 inches.
       const dpi = width / ((w / PRINT_AREA[side].w) * PRINT_WIDTH_INCHES);
-      if (dpi < 120) setMessage({ tone: "warn", text: `This image is ${width} × ${height} pixels and may print a little soft at this size. A larger original will look sharper.` });
+      if (dpi < 120) setMessage({ tone: "warn", text: tr("This image is {w} × {h} pixels and may print a little soft at this size. A larger original will look sharper.", { w: width, h: height }) });
     } catch (error) {
       setMessage({ tone: "error", text: error instanceof Error ? error.message : "Upload failed. Please try again." });
     } finally {
@@ -430,10 +433,10 @@ export function Studio({ options, graphics, fees, initial }: Props) {
     <div className="bg-bone-2">
       <div className="mx-auto grid max-w-[1800px] lg:h-[calc(100svh-96px)] lg:min-h-[640px] lg:grid-cols-[76px_330px_1fr_320px]">
         {/* Tabs */}
-        <nav aria-label="Studio tools" className="no-scrollbar order-2 flex overflow-x-auto bg-ink text-bone lg:order-none lg:flex-col">
+        <nav aria-label={tr("Studio tools")} className="no-scrollbar order-2 flex overflow-x-auto bg-ink text-bone lg:order-none lg:flex-col">
           {TABS.map(({ key, label, icon: Icon }) => (
             <button key={key} onClick={() => setTab(key)} aria-current={tab === key} className={`flex min-h-16 min-w-[16.66%] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors lg:min-h-20 lg:flex-none ${tab === key ? "bg-signal text-ink" : "hover:bg-ink-2"}`}>
-              <Icon className="h-5 w-5" /> {label}
+              <Icon className="h-5 w-5" /> {tr(label)}
               {key === "layers" && layers.length > 0 && <span className="sr-only">({layers.length})</span>}
             </button>
           ))}
@@ -498,18 +501,18 @@ export function Studio({ options, graphics, fees, initial }: Props) {
         </section>
 
         {/* Stage */}
-        <section aria-label="Live preview" className="relative order-1 flex h-[58svh] min-h-[380px] flex-col overflow-hidden bg-[radial-gradient(62%_56%_at_50%_44%,#ffffff_0%,#f1f6ef_52%,#dde8d9_100%)] lg:order-none lg:h-auto">
+        <section aria-label={tr("Live preview")} className="relative order-1 flex h-[58svh] min-h-[380px] flex-col overflow-hidden bg-[radial-gradient(62%_56%_at_50%_44%,#ffffff_0%,#f1f6ef_52%,#dde8d9_100%)] lg:order-none lg:h-auto">
           <div className="absolute inset-x-3 top-3 z-10 flex items-start justify-between">
             <div className="flex gap-1">
-              <button onClick={undo} disabled={past.length === 0} aria-label="Undo" title="Undo" className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconUndo className="h-5 w-5" /></button>
-              <button onClick={redo} disabled={future.length === 0} aria-label="Redo" title="Redo" className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconRedo className="h-5 w-5" /></button>
+              <button onClick={undo} disabled={past.length === 0} aria-label={tr("Undo")} title={tr("Undo")} className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconUndo className="h-5 w-5" /></button>
+              <button onClick={redo} disabled={future.length === 0} aria-label={tr("Redo")} title={tr("Redo")} className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconRedo className="h-5 w-5" /></button>
             </div>
             <div className="flex gap-1">
               {selected && (
                 <button onClick={() => removeLayer(selected.id)} className="flex h-10 items-center gap-1.5 rounded-lg bg-white/90 px-3 text-sm font-semibold text-[#c0392b] shadow-sm"><IconTrash className="h-4 w-4" /> Remove</button>
               )}
-              <button onClick={() => setZoom((z) => !z)} aria-pressed={zoom} aria-label={zoom ? "Zoom out" : "Zoom in on the print"} title={zoom ? "Zoom out" : "Zoom in"} className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm transition-colors ${zoom ? "bg-leaf text-white" : "bg-white/90 hover:bg-white"}`}><IconZoom className="h-5 w-5" /></button>
-              <button onClick={download} disabled={busy !== ""} aria-label="Download a preview image" title="Download a preview image" className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconDownload className="h-5 w-5" /></button>
+              <button onClick={() => setZoom((z) => !z)} aria-pressed={zoom} aria-label={zoom ? tr("Zoom out") : tr("Zoom in on the print")} title={zoom ? tr("Zoom out") : tr("Zoom in")} className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm transition-colors ${zoom ? "bg-leaf text-white" : "bg-white/90 hover:bg-white"}`}><IconZoom className="h-5 w-5" /></button>
+              <button onClick={download} disabled={busy !== ""} aria-label={tr("Download a preview image")} title={tr("Download a preview image")} className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconDownload className="h-5 w-5" /></button>
             </div>
           </div>
 
@@ -528,7 +531,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
           </div>
 
           <div className="absolute bottom-3 left-3 z-10 flex items-end gap-2">
-            <button onClick={() => { setSide(otherSide); setSelectedId(null); }} aria-label={`Show the ${otherSide}`} className="group w-20 rounded-xl bg-white/90 p-1 shadow-md transition-transform hover:-translate-y-0.5">
+            <button onClick={() => { setSide(otherSide); setSelectedId(null); }} aria-label={tr(otherSide === "back" ? "Show the back" : "Show the front")} className="group w-20 rounded-xl bg-white/90 p-1 shadow-md transition-transform hover:-translate-y-0.5">
               <Tee style={config.style} side={otherSide} color={colorHex} shadow={false} className="h-auto w-full">
                 {otherLayers.length > 0 && (
                   <g>
@@ -540,56 +543,56 @@ export function Studio({ options, graphics, fees, initial }: Props) {
                   </g>
                 )}
               </Tee>
-              <span className="spec block text-center">{otherSide}</span>
+              <span className="spec block text-center">{tr(otherSide)}</span>
             </button>
           </div>
-          <p className="spec absolute bottom-4 right-3 z-10 rounded-full bg-white/90 px-3 py-1 shadow-sm">{side}</p>
+          <p className="spec absolute bottom-4 right-3 z-10 rounded-full bg-white/90 px-3 py-1 shadow-sm">{tr(side)}</p>
         </section>
 
         {/* Summary */}
-        <aside aria-label="Your shirt" className="order-4 overflow-y-auto bg-bone p-4 lg:border-l lg:border-ink/10">
-          <p className="spec text-muted">Your shirt</p>
-          <h1 className="display mt-1 text-3xl md:text-4xl">{editKey ? "Editing design" : initial.product ? `Your ${initial.product.name}` : "Design studio"}</h1>
+        <aside aria-label={tr("Your shirt")} className="order-4 overflow-y-auto bg-bone p-4 lg:border-l lg:border-ink/10">
+          <p className="spec text-muted">{tr("Your shirt")}</p>
+          <h1 className="display mt-1 text-3xl md:text-4xl">{editKey ? tr("Editing design") : initial.product ? tr("Your {name}", { name: initial.product.name }) : tr("Design studio")}</h1>
 
           {message && (
-            <p role="alert" className={`mt-3 rounded-lg p-3 text-sm font-medium ${message.tone === "error" ? "bg-[#c0392b]/10 text-[#9b2c1f]" : message.tone === "info" ? "bg-pale text-leaf" : "bg-[#d49a2a]/20"}`}>{message.text}</p>
+            <p role="alert" className={`mt-3 rounded-lg p-3 text-sm font-medium ${message.tone === "error" ? "bg-[#c0392b]/10 text-[#9b2c1f]" : message.tone === "info" ? "bg-pale text-leaf" : "bg-[#d49a2a]/20"}`}>{tr(message.text)}</p>
           )}
 
           <dl className="mt-4 space-y-1.5 border-t border-ink/15 pt-3 text-sm" aria-live="polite">
             {breakdown.map((line) => (
               <div key={line.label} className="flex justify-between gap-3">
-                <dt className="text-ink/75">{line.label}</dt>
+                <dt className="text-ink/75">{translateLine(tr, line.label)}</dt>
                 <dd className="shrink-0">{line.amount < 0 ? "−" : ""}{formatTaka(Math.abs(line.amount))}</dd>
               </div>
             ))}
             <div className="flex justify-between border-t border-ink/15 pt-2 text-lg font-bold">
-              <dt>Per shirt</dt><dd data-testid="unit-price">{formatTaka(unitPrice)}</dd>
+              <dt>{tr("Per shirt")}</dt><dd data-testid="unit-price">{formatTaka(unitPrice)}</dd>
             </div>
           </dl>
 
           <div className="mt-4">
-            <p className="field-label">Size</p>
+            <p className="field-label">{tr("Size")}</p>
             <div className="flex flex-wrap gap-1.5">
               {options.sizes.map((s) => (
                 <button key={s.key} onClick={() => setConfig((c) => ({ ...c, size: s.key }))} aria-pressed={config.size === s.key} className={`h-10 min-w-11 border px-2 text-sm font-semibold transition-colors ${config.size === s.key ? "border-ink bg-ink text-bone" : "border-ink/25 hover:border-ink"}`}>{s.label}</button>
               ))}
             </div>
-            <Link href="/size-guide" target="_blank" className="mt-1.5 inline-block text-xs underline underline-offset-2">Size guide</Link>
+            <Link href="/size-guide" target="_blank" className="mt-1.5 inline-block text-xs underline underline-offset-2">{tr("Size guide")}</Link>
           </div>
 
           <div className="mt-4 flex items-center justify-between">
-            <p className="text-sm font-semibold">Quantity</p>
+            <p className="text-sm font-semibold">{tr("Quantity")}</p>
             <div className="flex h-10 items-center border border-ink/25">
-              <button aria-label="Decrease quantity" onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-full w-10">−</button>
-              <input aria-label="Quantity" inputMode="numeric" value={qty} onChange={(e) => setQty(Math.max(1, Math.min(200, Number(e.target.value.replace(/\D/g, "")) || 1)))} className="h-full w-10 bg-transparent text-center font-semibold outline-none" />
-              <button aria-label="Increase quantity" onClick={() => setQty((q) => Math.min(200, q + 1))} className="h-full w-10">+</button>
+              <button aria-label={tr("Decrease quantity")} onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-full w-10">−</button>
+              <input aria-label={tr("Quantity")} inputMode="numeric" value={qty} onChange={(e) => setQty(Math.max(1, Math.min(200, Number(e.target.value.replace(/\D/g, "")) || 1)))} className="h-full w-10 bg-transparent text-center font-semibold outline-none" />
+              <button aria-label={tr("Increase quantity")} onClick={() => setQty((q) => Math.min(200, q + 1))} className="h-full w-10">+</button>
             </div>
           </div>
 
           <button onClick={addToCart} disabled={busy !== "" || uploading} className="btn btn-signal mt-4 w-full">
-            {busy === "cart" ? "Saving your design…" : editKey ? `Update cart · ${formatTaka(unitPrice * qty)}` : `Add to cart · ${formatTaka(unitPrice * qty)}`}
+            {busy === "cart" ? tr("Saving your design…") : editKey ? `${tr("Update cart")} · ${formatTaka(unitPrice * qty)}` : `${tr("Add to cart")} · ${formatTaka(unitPrice * qty)}`}
           </button>
-          <p className="mt-3 text-xs leading-relaxed text-muted">Your design saves automatically on this device. Drag anything on the shirt to move it, and pull the corners to resize.</p>
+          <p className="mt-3 text-xs leading-relaxed text-muted">{tr("Your design saves automatically on this device. Drag anything on the shirt to move it, and pull the corners to resize.")}</p>
         </aside>
       </div>
     </div>
@@ -599,7 +602,8 @@ export function Studio({ options, graphics, fees, initial }: Props) {
 /* ---------- Panels ---------- */
 
 function PanelTitle({ children }: { children: React.ReactNode }) {
-  return <h2 className="display mb-4 text-2xl">{children}</h2>;
+  const tr = useT();
+  return <h2 className="display mb-4 text-2xl">{typeof children === "string" ? tr(children) : children}</h2>;
 }
 
 function ShirtPanel({ options, config, setConfig, setShirtColor }: {
@@ -608,6 +612,7 @@ function ShirtPanel({ options, config, setConfig, setShirtColor }: {
   setConfig: React.Dispatch<React.SetStateAction<Config>>;
   setShirtColor: (key: string) => void;
 }) {
+  const tr = useT();
   const colorLabel = options.colors.find((c) => c.key === config.color)?.label;
   return (
     <>
@@ -616,17 +621,17 @@ function ShirtPanel({ options, config, setConfig, setShirtColor }: {
         <div className="grid grid-cols-3 gap-1.5">
           {options.styles.map((s) => (
             <button key={s.key} onClick={() => setConfig((c) => ({ ...c, style: s.key }))} aria-pressed={config.style === s.key} className={`border p-1.5 text-xs font-semibold transition-colors ${config.style === s.key ? "border-ink bg-white" : "border-transparent bg-bone-2 hover:border-ink/40"}`}>
-              <Tee style={s.key} color="#F1EEE6" shadow={false} className="h-auto w-full" title={s.label} />
-              <span className="mt-1 block leading-tight">{s.label}</span>
+              <Tee style={s.key} color="#F1EEE6" shadow={false} className="h-auto w-full" title={tr(s.label)} />
+              <span className="mt-1 block leading-tight">{tr(s.label)}</span>
               {s.priceDelta > 0 && <span className="block font-normal text-muted">+৳{s.priceDelta}</span>}
             </button>
           ))}
         </div>
       </Group>
-      <Group title={`Colour: ${colorLabel ?? ""}`}>
+      <Group title={`${tr("Colour")}: ${tr(colorLabel ?? "")}`}>
         <div className="flex flex-wrap gap-0.5">
           {options.colors.map((c) => (
-            <button key={c.key} onClick={() => setShirtColor(c.key)} aria-label={c.label} title={c.label} aria-pressed={config.color === c.key} className="flex h-11 w-11 items-center justify-center">
+            <button key={c.key} onClick={() => setShirtColor(c.key)} aria-label={tr(c.label)} title={tr(c.label)} aria-pressed={config.color === c.key} className="flex h-11 w-11 items-center justify-center">
               <span className={`block h-8 w-8 rounded-full border border-ink/25 transition-transform hover:scale-110 ${config.color === c.key ? "ring-2 ring-ink ring-offset-2 ring-offset-bone" : ""}`} style={{ background: c.value }} />
             </button>
           ))}
@@ -643,15 +648,17 @@ function ShirtPanel({ options, config, setConfig, setShirtColor }: {
 }
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="mb-5"><h3 className="field-label">{title}</h3>{children}</div>;
+  const tr = useT();
+  return <div className="mb-5"><h3 className="field-label">{tr(title)}</h3>{children}</div>;
 }
 
 function Choice({ list, value, onPick }: { list: Option[]; value: string; onPick: (key: string) => void }) {
+  const tr = useT();
   return (
     <div className="space-y-1.5">
       {list.map((o) => (
         <button key={o.key} onClick={() => onPick(o.key)} aria-pressed={value === o.key} className={`flex w-full items-start justify-between gap-3 border p-2.5 text-left text-sm transition-colors ${value === o.key ? "border-ink bg-white" : "border-bone-3 hover:border-ink/40"}`}>
-          <span><b className="block">{o.label}</b><span className="text-xs text-muted">{o.value}</span></span>
+          <span><b className="block">{tr(o.label)}</b><span className="text-xs text-muted">{tr(o.value)}</span></span>
           {o.priceDelta !== 0 && <span className="shrink-0 text-xs font-semibold">+৳{o.priceDelta}</span>}
         </button>
       ))}
@@ -660,6 +667,7 @@ function Choice({ list, value, onPick }: { list: Option[]; value: string; onPick
 }
 
 function ColorRow({ value, onChange, label = "Colour" }: { value: string; onChange: (c: string) => void; label?: string }) {
+  const tr = useT();
   return (
     <Group title={label}>
       <div className="flex flex-wrap items-center gap-0.5">
@@ -669,7 +677,7 @@ function ColorRow({ value, onChange, label = "Colour" }: { value: string; onChan
           </button>
         ))}
         <label className="ml-1 flex h-9 cursor-pointer items-center gap-1.5 border border-ink/25 px-2 text-xs font-semibold">
-          <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" /> Custom
+          <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="h-5 w-5 cursor-pointer border-0 bg-transparent p-0" /> {tr("Custom")}
         </label>
       </div>
     </Group>
@@ -677,15 +685,17 @@ function ColorRow({ value, onChange, label = "Colour" }: { value: string; onChan
 }
 
 function Slider({ label, value, min, max, onChange, unit = "" }: { label: string; value: number; min: number; max: number; onChange: (v: number) => void; unit?: string }) {
+  const tr = useT();
   return (
     <label className="mb-3 block text-sm">
-      <span className="mb-1 flex justify-between font-semibold">{label}<span className="font-normal text-muted">{value}{unit}</span></span>
+      <span className="mb-1 flex justify-between font-semibold">{tr(label)}<span className="font-normal text-muted">{value}{unit}</span></span>
       <input type="range" value={value} min={min} max={max} onChange={(e) => onChange(Number(e.target.value))} className="h-6 w-full accent-[#2f6534]" />
     </label>
   );
 }
 
 function PlacementRow({ placements, layer, onEdit }: { placements: { label: string; x: number; y: number; w: number }[]; layer: Layer; onEdit: (id: string, patch: Partial<Layer>) => void }) {
+  const tr = useT();
   return (
     <Group title="Quick position">
       <div className="grid grid-cols-2 gap-1.5">
@@ -696,7 +706,7 @@ function PlacementRow({ placements, layer, onEdit }: { placements: { label: stri
               ? { x: p.x, y: p.y, rotation: 0, size: p.w < 100 ? 16 : layer.size }
               : { x: p.x, y: p.y, rotation: 0, w: p.w })}
             className="rounded-lg border border-bone-3 bg-white p-2 text-xs font-semibold transition-colors hover:border-leaf hover:bg-pale"
-          >{p.label}</button>
+          >{tr(p.label)}</button>
         ))}
       </div>
     </Group>
@@ -718,6 +728,7 @@ function outlineFor(color: string) {
 }
 
 function TextLooks({ layer, onEdit }: { layer: TextLayer; onEdit: (id: string, patch: Partial<Layer>) => void }) {
+  const tr = useT();
   const sample = (layer.text.split(String.fromCharCode(10))[0] || "Text").slice(0, 10);
   return (
     <Group title="Text style">
@@ -730,7 +741,7 @@ function TextLooks({ layer, onEdit }: { layer: TextLayer; onEdit: (id: string, p
               <svg viewBox="-80 -34 160 60" className="h-12 w-full rounded-md bg-[#2f3a33]" aria-hidden="true">
                 <TextPreview layer={{ ...preview, color: preview.color === "#111111" ? "#F7F5EF" : preview.color, outlineColor: preview.outlineColor === "#F7F5EF" ? "#111111" : preview.outlineColor }} />
               </svg>
-              <span className="mt-1 block">{look.label}</span>
+              <span className="mt-1 block">{tr(look.label)}</span>
             </button>
           );
         })}
@@ -740,13 +751,14 @@ function TextLooks({ layer, onEdit }: { layer: TextLayer; onEdit: (id: string, p
 }
 
 function EffectPicker({ value, onPick }: { value: PrintEffect; onPick: (e: PrintEffect) => void }) {
+  const tr = useT();
   return (
     <Group title="Print finish">
       <div className="grid grid-cols-3 gap-1.5">
         {EFFECTS.map((e) => (
-          <button key={e.key} onClick={() => onPick(e.key)} aria-pressed={value === e.key} title={e.hint} className={`rounded-lg border p-2 text-left text-xs transition-colors ${value === e.key ? "border-leaf bg-pale" : "border-bone-3 hover:border-leaf"}`}>
-            <span className="block font-bold">{e.label}</span>
-            <span className="block leading-tight text-muted">{e.hint}</span>
+          <button key={e.key} onClick={() => onPick(e.key)} aria-pressed={value === e.key} title={tr(e.hint)} className={`rounded-lg border p-2 text-left text-xs transition-colors ${value === e.key ? "border-leaf bg-pale" : "border-bone-3 hover:border-leaf"}`}>
+            <span className="block font-bold">{tr(e.label)}</span>
+            <span className="block leading-tight text-muted">{tr(e.hint)}</span>
           </button>
         ))}
       </div>
@@ -755,9 +767,10 @@ function EffectPicker({ value, onPick }: { value: PrintEffect; onPick: (e: Print
 }
 
 function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  const tr = useT();
   return (
     <label className="mb-3 flex cursor-pointer items-center justify-between gap-3 text-sm font-semibold">
-      {label}
+      {tr(label)}
       <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
       <span aria-hidden="true" className="relative h-6 w-11 rounded-full bg-bone-3 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:bg-leaf peer-checked:after:translate-x-5 peer-focus-visible:ring-2 peer-focus-visible:ring-leaf" />
     </label>
@@ -770,6 +783,7 @@ function TextPanel({ selected, onAdd, onEdit, placements }: {
   onEdit: (id: string, patch: Partial<Layer>) => void;
   placements: { label: string; x: number; y: number; w: number }[];
 }) {
+  const tr = useT();
   const [draft, setDraft] = useState("");
   const [fontSet, setFontSet] = useState<"en" | "bn">("en");
   const bangla = /[ঀ-৿]/;
@@ -784,21 +798,21 @@ function TextPanel({ selected, onAdd, onEdit, placements }: {
             setDraft("");
           }
         }}>
-          <label htmlFor="new-text" className="field-label">What should it say? English or বাংলা</label>
-          <textarea id="new-text" rows={2} maxLength={160} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Type here" className="field" />
-          <button disabled={!draft.trim()} className="btn btn-signal mt-2 w-full">Add to shirt</button>
-          <p className="mt-4 field-label">Or start with</p>
+          <label htmlFor="new-text" className="field-label">{tr("What should it say? English or বাংলা")}</label>
+          <textarea id="new-text" rows={2} maxLength={160} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr("Type here")} className="field" />
+          <button disabled={!draft.trim()} className="btn btn-signal mt-2 w-full">{tr("Add to shirt")}</button>
+          <p className="mt-4 field-label">{tr("Or start with")}</p>
           <div className="flex flex-wrap gap-1.5">
             {["Your name", "TEAM 2026", "আমার বাংলাদেশ", "Kushtia", "Family Trip", "Est. 2026"].map((idea) => (
               <button key={idea} type="button" onClick={() => onAdd(idea)} className="rounded-full border border-bone-3 px-3 py-1.5 text-xs font-semibold transition-colors hover:border-leaf hover:bg-pale">{idea}</button>
             ))}
           </div>
-          <p className="mt-4 text-sm text-muted">Already added some text? Tap it on the shirt to edit it.</p>
+          <p className="mt-4 text-sm text-muted">{tr("Already added some text? Tap it on the shirt to edit it.")}</p>
         </form>
       ) : (
         <>
           <Group title="Your text">
-            <textarea rows={2} maxLength={160} value={selected.text} onChange={(e) => onEdit(selected.id, { text: e.target.value || " " })} aria-label="Edit text" className="field" />
+            <textarea rows={2} maxLength={160} value={selected.text} onChange={(e) => onEdit(selected.id, { text: e.target.value || " " })} aria-label={tr("Edit text")} className="field" />
           </Group>
           <TextLooks layer={selected} onEdit={onEdit} />
           <Group title="Font">
@@ -837,7 +851,8 @@ function TextPanel({ selected, onAdd, onEdit, placements }: {
 }
 
 function AddAnother({ onAdd }: { onAdd: (text: string) => void }) {
-  return <button onClick={() => onAdd("New text")} className="btn btn-line w-full">Add another text</button>;
+  const tr = useT();
+  return <button onClick={() => onAdd("New text")} className="btn btn-line w-full">{tr("Add another text")}</button>;
 }
 
 function ImageControls({ selected, onEdit, placements }: { selected: ImageLayer; onEdit: (id: string, patch: Partial<Layer>) => void; placements: { label: string; x: number; y: number; w: number }[] }) {
@@ -868,6 +883,7 @@ function UploadPanel({ uploading, onUpload, selected, onEdit, placements, fee }:
   placements: { label: string; x: number; y: number; w: number }[];
   fee: number;
 }) {
+  const tr = useT();
   const [over, setOver] = useState(false);
   return (
     <>
@@ -879,14 +895,14 @@ function UploadPanel({ uploading, onUpload, selected, onEdit, placements, fee }:
         className={`flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-5 text-center transition-colors ${over ? "border-leaf bg-pale" : "border-ink/25 hover:border-leaf"}`}
       >
         <IconUpload className="h-7 w-7" />
-        <span className="font-bold">{uploading ? "Uploading…" : "Choose an image"}</span>
-        <span className="text-sm text-muted">or drag it here. PNG, JPG or WebP.</span>
+        <span className="font-bold">{uploading ? tr("Uploading…") : tr("Choose an image")}</span>
+        <span className="text-sm text-muted">{tr("or drag it here. PNG, JPG or WebP.")}</span>
         <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} className="sr-only" onChange={(e) => { onUpload(e.target.files); e.target.value = ""; }} />
       </label>
       <ul className="mt-3 space-y-1 text-sm text-muted">
-        <li>A PNG with a transparent background looks best.</li>
-        <li>Adds ৳{fee} per image for print setup.</li>
-        <li>Only upload art you have the right to use.</li>
+        <li>{tr("A PNG with a transparent background looks best.")}</li>
+        <li>{tr("Adds ৳{fee} per image for print setup.", { fee })}</li>
+        <li>{tr("Only upload art you have the right to use.")}</li>
       </ul>
       {selected && <ImageControls selected={selected} onEdit={onEdit} placements={placements} />}
     </>
@@ -903,6 +919,7 @@ function GraphicsPanel({ graphics, colorHex, ink, onPick, selected, onEdit, plac
   placements: { label: string; x: number; y: number; w: number }[];
 }) {
   const categories = useMemo(() => ["All", ...new Set(graphics.map((g) => g.category))], [graphics]);
+  const tr = useT();
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
@@ -912,22 +929,22 @@ function GraphicsPanel({ graphics, colorHex, ink, onPick, selected, onEdit, plac
       <PanelTitle>Design library</PanelTitle>
       {selected?.source === "graphic" && <div className="-mt-5 mb-4"><ImageControls selected={selected} onEdit={onEdit} placements={placements} /></div>}
       <label className="relative mb-3 block">
-        <span className="sr-only">Search designs</span>
+        <span className="sr-only">{tr("Search designs")}</span>
         <IconSearch className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Search ${graphics.length} designs`} className="field !h-11 !rounded-full !pl-9" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tr("Search {n} designs", { n: graphics.length })} className="field !h-11 !rounded-full !pl-9" />
       </label>
       <div className="no-scrollbar -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4">
         {categories.map((c) => (
-          <button key={c} onClick={() => setCategory(c)} aria-pressed={c === category} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${c === category ? "border-leaf bg-leaf text-white" : "border-ink/15 bg-white hover:border-leaf"}`}>{c}</button>
+          <button key={c} onClick={() => setCategory(c)} aria-pressed={c === category} className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${c === category ? "border-leaf bg-leaf text-white" : "border-ink/15 bg-white hover:border-leaf"}`}>{tr(c)}</button>
         ))}
       </div>
-      {shown.length === 0 && <p className="py-6 text-center text-sm text-muted">No designs match “{query}”.</p>}
+      {shown.length === 0 && <p className="py-6 text-center text-sm text-muted">{tr("No designs match “{q}”.", { q: query })}</p>}
       <div className="grid grid-cols-3 gap-2">
         {shown.map((g) => (
-          <button key={g.id} onClick={() => onPick(g)} title={g.name} aria-label={`Add ${g.name}`} className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-xl p-2.5 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] transition-all hover:-translate-y-0.5 hover:shadow-md" style={{ background: colorHex }}>
+          <button key={g.id} onClick={() => onPick(g)} title={g.name} aria-label={tr("Add {name}", { name: g.name })} className="group relative flex aspect-square items-center justify-center overflow-hidden rounded-xl p-2.5 shadow-[inset_0_0_0_1px_rgb(0_0_0/0.06)] transition-all hover:-translate-y-0.5 hover:shadow-md" style={{ background: colorHex }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={g.imageUrl ?? graphicUrl(g.id, ink)} alt="" loading="lazy" className="max-h-full max-w-full transition-transform duration-300 group-hover:scale-110" />
-            {!g.recolorable && <span className="absolute left-1 top-1 rounded-full bg-white/90 px-1.5 text-[9px] font-bold uppercase tracking-wide text-leaf">Colour</span>}
+            {!g.recolorable && <span className="absolute left-1 top-1 rounded-full bg-white/90 px-1.5 text-[9px] font-bold uppercase tracking-wide text-leaf">{tr("Colour")}</span>}
             <span className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-full bg-black/60 px-1 py-0.5 text-center text-[10px] font-semibold text-white transition-transform group-hover:translate-y-0">{g.name}</span>
           </button>
         ))}
@@ -944,6 +961,7 @@ function IdeasPanel({ graphics, style, colorHex, ink, hasDesign, onPick }: {
   hasDesign: boolean;
   onPick: (t: Template) => void;
 }) {
+  const tr = useT();
   const byName = useMemo(() => new Map(graphics.map((g) => [g.name, g])), [graphics]);
   const ready = useMemo(
     () => TEMPLATES.map((tpl) => ({ tpl, layers: buildTemplate(tpl, { ink, g: (n) => byName.get(n), graphicSrc: (g, c) => graphicUrl(g.id, c) }, () => tpl.key) })),
@@ -952,7 +970,7 @@ function IdeasPanel({ graphics, style, colorHex, ink, hasDesign, onPick }: {
   return (
     <>
       <PanelTitle>Ready-made ideas</PanelTitle>
-      <p className="-mt-2 mb-4 text-sm text-muted">Pick one to start, then change any word, colour or picture.{hasDesign ? " This replaces what's on your shirt now (Undo brings it back)." : ""}</p>
+      <p className="-mt-2 mb-4 text-sm text-muted">{tr("Pick one to start, then change any word, colour or picture.")}{hasDesign ? ` ${tr("This replaces what's on your shirt now (Undo brings it back).")}` : ""}</p>
       <div className="grid grid-cols-2 gap-2">
         {ready.map(({ tpl, layers }) => {
           const front = layers.filter((l) => l.side === "front");
@@ -968,8 +986,8 @@ function IdeasPanel({ graphics, style, colorHex, ink, hasDesign, onPick }: {
                   ))}
                 </Tee>
               </div>
-              <span className="mt-1.5 block px-1 text-sm font-bold leading-tight">{tpl.name}</span>
-              <span className="block px-1 text-[11px] leading-snug text-muted">{tpl.tag}</span>
+              <span className="mt-1.5 block px-1 text-sm font-bold leading-tight">{tr(tpl.name)}</span>
+              <span className="block px-1 text-[11px] leading-snug text-muted">{tr(tpl.tag)}</span>
             </button>
           );
         })}
@@ -987,11 +1005,12 @@ function LayersPanel({ layers, selectedId, onSelect, onRemove, onMove, onDuplica
   onDuplicate: (l: Layer) => void;
   onEdit: (id: string, patch: Partial<Layer>) => void;
 }) {
+  const tr = useT();
   if (layers.length === 0) {
     return (
       <>
         <PanelTitle>Layers</PanelTitle>
-        <p className="text-sm text-muted">Everything you add to the shirt shows up here, so you can reorder, copy or remove it.</p>
+        <p className="text-sm text-muted">{tr("Everything you add to the shirt shows up here, so you can reorder, copy or remove it.")}</p>
       </>
     );
   }
@@ -1002,15 +1021,15 @@ function LayersPanel({ layers, selectedId, onSelect, onRemove, onMove, onDuplica
         {[...layers].reverse().map((l) => (
           <li key={l.id} className={`border p-2 ${l.id === selectedId ? "border-ink bg-white" : "border-bone-3"}`}>
             <button onClick={() => onSelect(l)} className="flex w-full items-center gap-2 text-left">
-              <span className="spec w-11 shrink-0 text-muted">{l.side}</span>
+              <span className="spec w-11 shrink-0 text-muted">{tr(l.side)}</span>
               <span className="truncate text-sm font-semibold">{l.type === "text" ? l.text : l.name}</span>
             </button>
             <div className="mt-1.5 flex items-center gap-1 text-xs font-semibold">
-              <button onClick={() => onMove(l.id, 1)} className="h-8 border border-bone-3 px-2 hover:border-ink">Forward</button>
-              <button onClick={() => onMove(l.id, -1)} className="h-8 border border-bone-3 px-2 hover:border-ink">Back</button>
-              <button onClick={() => onDuplicate(l)} className="h-8 border border-bone-3 px-2 hover:border-ink">Copy</button>
-              <button onClick={() => onEdit(l.id, { side: l.side === "front" ? "back" : "front" })} className="h-8 border border-bone-3 px-2 hover:border-ink" title="Move to the other side">Flip</button>
-              <button onClick={() => onRemove(l.id)} aria-label="Remove" className="ml-auto flex h-8 w-8 items-center justify-center text-signal-2"><IconTrash className="h-4 w-4" /></button>
+              <button onClick={() => onMove(l.id, 1)} className="h-8 border border-bone-3 px-2 hover:border-ink">{tr("Forward")}</button>
+              <button onClick={() => onMove(l.id, -1)} className="h-8 border border-bone-3 px-2 hover:border-ink">{tr("Back")}</button>
+              <button onClick={() => onDuplicate(l)} className="h-8 border border-bone-3 px-2 hover:border-ink">{tr("Copy")}</button>
+              <button onClick={() => onEdit(l.id, { side: l.side === "front" ? "back" : "front" })} className="h-8 border border-bone-3 px-2 hover:border-ink" title={tr("Move to the other side")}>{tr("Flip")}</button>
+              <button onClick={() => onRemove(l.id)} aria-label={tr("Remove")} className="ml-auto flex h-8 w-8 items-center justify-center text-signal-2"><IconTrash className="h-4 w-4" /></button>
             </div>
           </li>
         ))}

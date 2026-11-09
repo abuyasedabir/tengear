@@ -7,7 +7,7 @@ import { getSettings } from "@/lib/store";
 export const metadata: Metadata = { title: "Settings & pricing" };
 
 export default async function SettingsPage() {
-  const { store, announcement, hero, about, policies, pricing, shipping, payments } = await getSettings();
+  const { store, announcement, hero, about, policies, pricing, shipping, payments, bulk } = await getSettings();
   return (
     <>
       <PageTitle title="Settings" />
@@ -47,6 +47,21 @@ export default async function SettingsPage() {
               <Field label="Other districts (৳)" name="outside" type="number" defaultValue={shipping.outside} />
               <Field label="Free delivery above (৳)" name="freeAbove" type="number" defaultValue={shipping.freeAbove} hint="0 turns this off." className="sm:col-span-3" />
               <Field label="Delivery time message" name="eta" defaultValue={shipping.eta} className="sm:col-span-3" />
+            </div>
+          </AdminForm>
+        </Card>
+
+        <Card title="Bulk order discounts" description="Shown on the Bulk Orders page and used for its guide price. Leave a row at 0 to hide it.">
+          <AdminForm action={saveSettings}>
+            <input type="hidden" name="section" value="bulk" />
+            <Field label="Smallest bulk order (shirts)" name="minQty" type="number" defaultValue={bulk.minQty} />
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="contents">
+                  <Field label={`From (shirts) · row ${i + 1}`} name={`tierMin${i + 1}`} type="number" defaultValue={bulk.tiers[i]?.min ?? 0} />
+                  <Field label="Discount (%)" name={`tierOff${i + 1}`} type="number" defaultValue={bulk.tiers[i]?.off ?? 0} />
+                </div>
+              ))}
             </div>
           </AdminForm>
         </Card>

@@ -428,3 +428,7 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Bangla reads better with a touch more line height and no tight tracking. */
+html[lang="bn"] body { line-height: 1.7; }
+html[lang="bn"] .display { letter-spacing: 0; line-height: 1.25; }

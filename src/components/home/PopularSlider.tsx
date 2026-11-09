@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ProductArt } from "@/db/schema";
 import { formatTaka } from "@/lib/bd";
+import { useT } from "../LangProvider";
 import { ProductTee } from "../Tee";
 
 type Slide = { slug: string; name: string; price: number; image?: string; style: string; hex: string; art: ProductArt };
 
 /** "All time popular": a centred card slider with dots, as in the demo. */
 export function PopularSlider({ slides }: { slides: Slide[] }) {
+  const tr = useT();
   const [at, setAt] = useState(0);
   const [paused, setPaused] = useState(false);
   const n = slides.length;
@@ -23,7 +25,7 @@ export function PopularSlider({ slides }: { slides: Slide[] }) {
   if (!n) return null;
   return (
     <section className="py-10 lg:py-16" onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)}>
-      <h2 className="text-center"><span className="title-rule text-[22px] font-semibold lg:text-3xl">All time popular</span></h2>
+      <h2 className="text-center"><span className="title-rule text-[22px] font-semibold lg:text-3xl">{tr("All time popular")}</span></h2>
       <div className="relative mt-8 h-[340px] overflow-hidden sm:h-[420px] lg:h-[520px]">
         {slides.map((s, i) => {
           let o = i - at;
@@ -54,7 +56,7 @@ export function PopularSlider({ slides }: { slides: Slide[] }) {
       </div>
       <div className="mt-5 flex justify-center gap-3">
         {slides.map((s, i) => (
-          <button key={s.slug} onClick={() => setAt(i)} aria-label={`Show ${s.name}`} className={`h-3 rounded-full transition-all duration-300 ${i === at ? "w-8 bg-leaf" : "w-3 bg-[#c5c5c5] hover:bg-[#999]"}`} />
+          <button key={s.slug} onClick={() => setAt(i)} aria-label={tr("Show {name}", { name: s.name })} className={`h-3 rounded-full transition-all duration-300 ${i === at ? "w-8 bg-leaf" : "w-3 bg-[#c5c5c5] hover:bg-[#999]"}`} />
         ))}
       </div>
     </section>

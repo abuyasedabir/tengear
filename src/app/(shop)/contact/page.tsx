@@ -1,26 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getT } from "@/lib/i18n-server";
 import { getSettings } from "@/lib/store";
 
-export const revalidate = 300;
 export const metadata: Metadata = { title: "Contact", description: "Get in touch with TenGear in Kushtia, Bangladesh." };
 
 export default async function ContactPage() {
-  const { store } = await getSettings();
+  const [t, { store }] = await Promise.all([getT(), getSettings()]);
   const whatsapp = store.whatsapp.replace(/\D/g, "");
   const rows = [
-    store.phone && { label: "Call us", value: store.phone, href: `tel:${store.phone.replace(/\s/g, "")}` },
+    store.phone && { label: t("Call us"), value: store.phone, href: `tel:${store.phone.replace(/\s/g, "")}` },
     whatsapp && { label: "WhatsApp", value: store.whatsapp, href: `https://wa.me/${whatsapp}` },
-    store.email && { label: "Email", value: store.email, href: `mailto:${store.email}` },
-    store.facebook && { label: "Facebook", value: "Message us on Facebook", href: store.facebook },
-    store.instagram && { label: "Instagram", value: "Message us on Instagram", href: store.instagram },
-    { label: "Visit", value: store.address },
+    store.email && { label: t("Email"), value: store.email, href: `mailto:${store.email}` },
+    store.facebook && { label: "Facebook", value: t("Message us on Facebook"), href: store.facebook },
+    store.instagram && { label: "Instagram", value: t("Message us on Instagram"), href: store.instagram },
+    { label: t("Visit"), value: store.address },
   ].filter(Boolean) as { label: string; value: string; href?: string }[];
 
   return (
     <div className="wrap min-h-[60vh] py-10 md:py-16">
-      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">Say hello</h1>
-      <p className="mt-4 max-w-md text-muted">Questions about a design, a group order or a delivery? We're happy to help.</p>
+      <h1 className="display text-[clamp(2.25rem,6vw,4rem)]">{t("Say hello")}</h1>
+      <p className="mt-4 max-w-md text-muted">{t("Questions about a design, a group order or a delivery? We're happy to help.")}</p>
       <dl className="mt-10 max-w-3xl divide-y divide-ink/15 border-y border-ink/15">
         {rows.map((r) => (
           <div key={r.label} className="grid gap-1 py-5 sm:grid-cols-[10rem_1fr]">
@@ -31,7 +31,7 @@ export default async function ContactPage() {
           </div>
         ))}
       </dl>
-      <p className="mt-8 text-sm">Already ordered? <Link href="/track" className="font-semibold underline underline-offset-4">Track your order</Link>.</p>
+      <p className="mt-8 text-sm">{t("Already ordered?")} <Link href="/track" className="font-semibold underline underline-offset-4">{t("Track your order")}</Link>. {t("Ordering 20 or more?")} <Link href="/bulk" className="font-semibold underline underline-offset-4">{t("Get a bulk quote")}</Link>.</p>
     </div>
   );
 }

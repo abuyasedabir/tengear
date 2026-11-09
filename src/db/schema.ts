@@ -228,3 +228,30 @@ export const admins = sqliteTable("admins", {
   passwordHash: text("password_hash").notNull(),
   createdAt: integer("created_at").notNull().$defaultFn(now),
 });
+
+export const BULK_STATUSES = ["new", "contacted", "quoted", "won", "lost"] as const;
+export type BulkStatus = (typeof BULK_STATUSES)[number];
+
+/** Quote requests for 20+ shirts: teams, offices, batches and events. */
+export const bulkRequests = sqliteTable("bulk_requests", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  number: text("number").notNull().unique(),
+  name: text("name").notNull(),
+  phone: text("phone").notNull(),
+  email: text("email").notNull().default(""),
+  organisation: text("organisation").notNull().default(""),
+  district: text("district").notNull().default(""),
+  quantity: integer("quantity").notNull(),
+  style: text("style").notNull().default(""),
+  colors: text("colors", { mode: "json" }).$type<string[]>().notNull().default([]),
+  print: text("print").notNull().default("front"),
+  neededBy: text("needed_by").notNull().default(""),
+  sizes: text("sizes").notNull().default(""),
+  designUrl: text("design_url").notNull().default(""),
+  designHelp: integer("design_help", { mode: "boolean" }).notNull().default(false),
+  notes: text("notes").notNull().default(""),
+  estimate: integer("estimate").notNull().default(0),
+  status: text("status").$type<BulkStatus>().notNull().default("new"),
+  adminNote: text("admin_note").notNull().default(""),
+  createdAt: integer("created_at").notNull().$defaultFn(now),
+});

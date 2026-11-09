@@ -21,6 +21,8 @@ export type StoreSettings = {
     bkash: { enabled: boolean; number: string; accountType: string };
     nagad: { enabled: boolean; number: string; accountType: string };
   };
+  /** Bulk orders: the smallest order that counts, and the discount at each quantity. */
+  bulk: { minQty: number; tiers: { min: number; off: number }[] };
 };
 
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -70,6 +72,14 @@ export const DEFAULT_SETTINGS: StoreSettings = {
     cod: { enabled: true },
     bkash: { enabled: true, number: "", accountType: "Personal" },
     nagad: { enabled: true, number: "", accountType: "Personal" },
+  },
+  bulk: {
+    minQty: 20,
+    tiers: [
+      { min: 20, off: 10 },
+      { min: 50, off: 15 },
+      { min: 100, off: 20 },
+    ],
   },
 };
 

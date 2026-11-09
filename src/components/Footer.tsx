@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getT } from "@/lib/i18n-server";
 import type { StoreSettings } from "@/lib/settings-defaults";
 import { Logo, Wordmark } from "./Logo";
 import { IconArrow, IconWhatsApp } from "./icons";
@@ -13,7 +14,8 @@ const IconMail = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className} aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
 );
 
-export function Footer({ settings }: { settings: StoreSettings }) {
+export async function Footer({ settings }: { settings: StoreSettings }) {
+  const t = await getT();
   const { store } = settings;
   const socials = [
     ["Instagram", store.instagram],
@@ -24,7 +26,7 @@ export function Footer({ settings }: { settings: StoreSettings }) {
 
   const whatsappDigits = store.whatsapp.replace(/\D/g, "");
   const { cod, bkash, nagad } = settings.payments;
-  const payLabels = [cod.enabled && "Cash on Delivery", bkash.enabled && bkash.number && "bKash", nagad.enabled && nagad.number && "Nagad"].filter(Boolean) as string[];
+  const payLabels = [cod.enabled && t("Cash on Delivery"), bkash.enabled && bkash.number && "bKash", nagad.enabled && nagad.number && "Nagad"].filter(Boolean) as string[];
 
   const contacts = [
     store.address && { icon: IconPin, label: store.address },
@@ -42,37 +44,38 @@ export function Footer({ settings }: { settings: StoreSettings }) {
           <div className="lg:col-span-4">
             <Logo light size="md" />
             <p className="mt-6 max-w-sm text-[22px] font-bold leading-snug md:text-[26px]">{store.tagline}</p>
-            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-white/70">Gear up your style with TenGear. Custom T-shirts, printed in Kushtia and delivered across Bangladesh.</p>
-            <Link href="/studio" className="btn btn-sky mt-7 !rounded-full !px-7">Design your own <IconArrow className="arrow h-5 w-5" /></Link>
+            <p className="mt-2 max-w-sm text-[15px] leading-relaxed text-white/70">{t("Gear up your style with TenGear. Custom T-shirts, printed in Kushtia and delivered across Bangladesh.")}</p>
+            <Link href="/studio" className="btn btn-sky mt-7 !rounded-full !px-7">{t("Design your own")} <IconArrow className="arrow h-5 w-5" /></Link>
           </div>
 
           {/* Links */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:col-span-5">
             <FooterCard
-              title="Shop"
+              title={t("Shop")}
               links={[
-                ["/shop", "All products"],
-                ["/shop?flag=new", "New arrivals"],
-                ["/shop?flag=bestseller", "Best sellers"],
-                ["/studio", "Design studio"],
-                ["/wishlist", "Wishlist"],
+                ["/shop", t("All products")],
+                ["/shop?flag=new", t("New arrivals")],
+                ["/shop?flag=bestseller", t("Best sellers")],
+                ["/studio", t("Design studio")],
+                ["/bulk", t("Bulk & team orders")],
+                ["/wishlist", t("Wishlist")],
               ]}
             />
             <FooterCard
-              title="Help"
+              title={t("Help")}
               links={[
-                ["/track", "Track order"],
-                ["/size-guide", "Size guide"],
-                ["/policies#shipping", "Delivery"],
-                ["/policies#returns", "Returns"],
-                ["/contact", "Contact us"],
+                ["/track", t("Track order")],
+                ["/size-guide", t("Size guide")],
+                ["/policies#shipping", t("Delivery")],
+                ["/policies#returns", t("Returns")],
+                ["/contact", t("Contact us")],
               ]}
             />
           </div>
 
           {/* Contact */}
           <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 backdrop-blur-sm lg:col-span-3">
-            <h2 className="text-[13px] font-bold uppercase tracking-[0.14em] text-signal">Get in touch</h2>
+            <h2 className="text-[13px] font-bold uppercase tracking-[0.14em] text-signal">{t("Get in touch")}</h2>
             <ul className="mt-4 space-y-3.5 text-[15px]">
               {contacts.map(({ icon: Icon, label, href }) => (
                 <li key={label} className="flex items-start gap-3">
@@ -93,16 +96,16 @@ export function Footer({ settings }: { settings: StoreSettings }) {
 
         {payLabels.length > 0 && (
           <div className="mt-10 flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-[13px] text-white/60">We accept</span>
+            <span className="mr-1 text-[13px] text-white/60">{t("We accept")}</span>
             {payLabels.map((p) => <span key={p} className="rounded-full bg-white px-3 py-1 text-[12px] font-bold text-leaf">{p}</span>)}
           </div>
         )}
 
         <div className="mt-8 flex flex-col justify-between gap-2 border-t border-white/15 py-6 text-[13px] text-white/60 sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} TenGear · Kushtia, Bangladesh</p>
+          <p>© {new Date().getFullYear()} TenGear · {t("Kushtia, Bangladesh")}</p>
           <p className="flex gap-5">
-            <Link href="/policies#privacy" className="transition-colors hover:text-white">Privacy</Link>
-            <Link href="/policies#terms" className="transition-colors hover:text-white">Terms</Link>
+            <Link href="/policies#privacy" className="transition-colors hover:text-white">{t("Privacy")}</Link>
+            <Link href="/policies#terms" className="transition-colors hover:text-white">{t("Terms")}</Link>
           </p>
         </div>
       </div>

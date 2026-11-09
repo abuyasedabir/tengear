@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, DM_Mono, Hind_Siliguri, Montserrat } from "next/font/google";
 import "./globals.css";
+import { getLang } from "@/lib/i18n-server";
 
 const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
 const mont = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600", "700", "800"], variable: "--font-mont", display: "swap" });
@@ -21,9 +22,10 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#386b3a", viewportFit: "cover" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
   return (
-    <html lang="en" className={`${archivo.variable} ${mont.variable} ${dmMono.variable} ${hind.variable}`}>
+    <html lang={lang} className={`${archivo.variable} ${mont.variable} ${dmMono.variable} ${hind.variable}`}>
       <body className="min-h-screen">{children}</body>
     </html>
   );

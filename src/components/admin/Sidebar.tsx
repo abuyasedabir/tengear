@@ -10,6 +10,7 @@ import { IconClose, IconMenu } from "../icons";
 const LINKS = [
   ["/admin", "Overview"],
   ["/admin/orders", "Orders"],
+  ["/admin/bulk", "Bulk requests"],
   ["/admin/products", "Products"],
   ["/admin/categories", "Categories"],
   ["/admin/options", "Colours, sizes & options"],
@@ -19,7 +20,7 @@ const LINKS = [
   ["/admin/settings", "Settings & pricing"],
 ];
 
-export function Sidebar({ pending }: { pending: number }) {
+export function Sidebar({ pending, bulkNew = 0 }: { pending: number; bulkNew?: number }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   return (
@@ -37,7 +38,10 @@ export function Sidebar({ pending }: { pending: number }) {
             return (
               <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined} className={`flex items-center justify-between px-3 py-2.5 text-sm font-semibold transition-colors ${active ? "bg-signal text-ink" : "text-bone/80 hover:bg-ink-2 hover:text-bone"}`}>
                 {label}
-                {href === "/admin/orders" && pending > 0 && <span className={`min-w-5 rounded-full px-1.5 text-center text-xs ${active ? "bg-ink text-bone" : "bg-signal text-ink"}`}>{pending}</span>}
+                {(() => {
+                  const n = href === "/admin/orders" ? pending : href === "/admin/bulk" ? bulkNew : 0;
+                  return n > 0 && <span className={`min-w-5 rounded-full px-1.5 text-center text-xs ${active ? "bg-ink text-bone" : "bg-signal text-ink"}`}>{n}</span>;
+                })()}
               </Link>
             );
           })}

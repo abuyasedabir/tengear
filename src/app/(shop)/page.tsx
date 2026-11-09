@@ -6,15 +6,15 @@ import { IconArrow, IconStar } from "@/components/icons";
 import { ProductCard } from "@/components/ProductCard";
 import { ProductTee } from "@/components/Tee";
 import { TrustBar } from "@/components/TrustBar";
+import { getT } from "@/lib/i18n-server";
 import { getBanners, getCollections, getGraphics, getOptions, getProducts, getSettings, getSocialPosts, getTestimonials } from "@/lib/store";
-
-export const revalidate = 300;
 
 /** Colours offered in the quick designer, in the demo's order. */
 const DESIGNER_COLORS = ["ink", "bone", "bottle", "sand", "maroon"];
 
 export default async function HomePage() {
-  const [settings, options, graphics, collections, featured, bestsellers, newest, banners, reviews, social] = await Promise.all([
+  const [t, settings, options, graphics, collections, featured, bestsellers, newest, banners, reviews, social] = await Promise.all([
+    getT(),
     getSettings(),
     getOptions(),
     getGraphics(),
@@ -52,18 +52,31 @@ export default async function HomePage() {
 
       <ProductTabs
         tabs={[
-          { key: "new", label: "New arrivals", href: "/shop?flag=new", cards: newest.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />) },
-          { key: "best", label: "Top selling", href: "/shop?flag=bestseller", cards: bestsellers.map((p) => <ProductCard key={p.id} product={p} />) },
-          { key: "featured", label: "Featured", href: "/shop?flag=featured", cards: featured.map((p) => <ProductCard key={p.id} product={p} />) },
+          { key: "new", label: t("New arrivals"), href: "/shop?flag=new", cards: newest.map((p, i) => <ProductCard key={p.id} product={p} priority={i < 2} />) },
+          { key: "best", label: t("Top selling"), href: "/shop?flag=bestseller", cards: bestsellers.map((p) => <ProductCard key={p.id} product={p} />) },
+          { key: "featured", label: t("Featured"), href: "/shop?flag=featured", cards: featured.map((p) => <ProductCard key={p.id} product={p} />) },
         ]}
       />
 
       <TrustBar />
 
+      {/* Bulk orders */}
+      <section className="wrap pt-8 md:pt-12">
+        <Link href="/bulk" className="group relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-[linear-gradient(120deg,#2f6534,#1f4123)] p-6 text-white shadow-[var(--shadow-soft)] transition-shadow duration-500 hover:shadow-[var(--shadow-lift)] md:flex-row md:items-center md:justify-between md:p-10">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-sky/20 blur-3xl" />
+          <div className="relative">
+            <p className="text-sm font-semibold text-signal">{t("Bulk & team orders")}</p>
+            <h2 className="display mt-2 text-[clamp(1.75rem,4vw,2.75rem)]">{t("Shirts for your team, batch or office?")}</h2>
+            <p className="mt-2 max-w-xl text-white/80">{t("Order {min} or more and save up to {off}%. Free mockup before we print.", { min: settings.bulk.minQty, off: Math.max(0, ...settings.bulk.tiers.map((x) => x.off)) })}</p>
+          </div>
+          <span className="btn btn-sky relative shrink-0 !rounded-full">{t("Get a bulk quote")} <IconArrow className="arrow h-5 w-5" /></span>
+        </Link>
+      </section>
+
       {/* Collections */}
       {collectionTiles.length > 0 && (
         <section className="wrap py-14 md:py-20">
-          <Heading title="Collections" href="/shop" cta="All products" />
+          <Heading title={t("Collections")} href="/shop" cta={t("All products")} />
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {collectionTiles.map(({ collection, lead }) => (
               <Link key={collection.id} href={`/shop?collection=${collection.slug}`} className="reveal group relative flex min-h-[360px] overflow-hidden rounded-3xl bg-[linear-gradient(160deg,#9b98b5,#56536f)] text-white shadow-[var(--shadow-soft)] transition-shadow duration-500 hover:shadow-[var(--shadow-lift)] md:min-h-[460px]">
@@ -109,12 +122,12 @@ export default async function HomePage() {
       {/* Reviews: only shown when there are reviews to show */}
       {reviews.length > 0 && (
         <section className="wrap pb-14 md:pb-20">
-          <Heading title="Customer reviews" />
+          <Heading title={t("Customer reviews")} />
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {reviews.slice(0, 6).map((r) => (
               <figure key={r.id} className="reveal flex flex-col justify-between gap-6 rounded-3xl bg-bone-2 p-6 shadow-[var(--shadow-soft)]">
                 <div>
-                  <div className="flex gap-0.5 text-leaf" aria-label={`${r.rating} out of 5 stars`}>
+                  <div className="flex gap-0.5 text-leaf" aria-label={t("{n} out of 5 stars", { n: r.rating })}>
                     {Array.from({ length: 5 }, (_, i) => <IconStar key={i} className={`h-4 w-4 ${i < r.rating ? "" : "opacity-20"}`} />)}
                   </div>
                   <blockquote className="mt-4 text-lg font-medium leading-snug">“{r.quote}”</blockquote>
@@ -129,7 +142,7 @@ export default async function HomePage() {
       {/* Social */}
       {social.length > 0 && (
         <section className="wrap pb-16 md:pb-24">
-          <Heading title="Up close" href={settings.store.instagram || undefined} cta={settings.store.instagram ? "Follow us" : undefined} external />
+          <Heading title={t("Up close")} href={settings.store.instagram || undefined} cta={settings.store.instagram ? t("Follow us") : undefined} external />
           <div className="mt-8 grid grid-cols-2 gap-2 md:grid-cols-6">
             {social.slice(0, 6).map((post) => {
               const href = post.href || settings.store.instagram || (post.product ? `/product/${post.product.slug}` : "/shop");
