@@ -49,6 +49,10 @@ export const BN: Record<string, string> = {
   "View full cart": "পুরো কার্ট দেখুন",
 
   /* Footer */
+  "Admin login": "অ্যাডমিন লগইন",
+  "Admin panel": "অ্যাডমিন প্যানেল",
+  "Signed in as admin": "অ্যাডমিন হিসেবে লগইন করা আছে",
+  "Open admin panel": "অ্যাডমিন প্যানেল খুলুন",
   "Cash on Delivery": "ক্যাশ অন ডেলিভারি",
   "Cash On Delivery": "ক্যাশ অন ডেলিভারি",
   "Gear up your style with TenGear. Custom T-shirts, printed in Kushtia and delivered across Bangladesh.": "TenGear-এর সাথে আপনার স্টাইল সাজান। কুষ্টিয়ায় প্রিন্ট করা কাস্টম টি-শার্ট, ডেলিভারি সারা বাংলাদেশে।",

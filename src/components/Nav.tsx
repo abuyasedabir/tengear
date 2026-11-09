@@ -17,7 +17,7 @@ const LINKS: { href: string; label: string; wide?: "xl" | "2xl" }[] = [
   { href: "/track", label: "Track Order", wide: "xl" },
 ];
 
-export function Nav() {
+export function Nav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const t = useT();
@@ -128,6 +128,9 @@ export function Nav() {
                 {t(l.label)}
               </Link>
             ))}
+            <Link href={isAdmin ? "/admin" : "/admin/login"} onClick={() => setMenuOpen(false)} className="mt-4 text-sm font-semibold text-muted underline-offset-4 hover:underline">
+              {isAdmin ? t("Admin panel") : t("Admin login")} →
+            </Link>
           </nav>
         </div>
       )}

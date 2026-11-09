@@ -47,7 +47,7 @@ export function Sidebar({ pending, bulkNew = 0 }: { pending: number; bulkNew?: n
           })}
         </nav>
         <div className="space-y-1 border-t border-bone/15 p-2">
-          <Link href="/" target="_blank" className="block px-3 py-2 text-sm text-bone/70 hover:text-bone">View website ↗</Link>
+          <Link href="/" className="block px-3 py-2 text-sm text-bone/70 hover:text-bone">← View website</Link>
           <form action={logout}><button className="w-full px-3 py-2 text-left text-sm text-bone/70 hover:text-bone">Sign out</button></form>
         </div>
       </div>

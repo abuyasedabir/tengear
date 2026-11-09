@@ -14,7 +14,7 @@ const IconMail = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className} aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
 );
 
-export async function Footer({ settings }: { settings: StoreSettings }) {
+export async function Footer({ settings, isAdmin = false }: { settings: StoreSettings; isAdmin?: boolean }) {
   const t = await getT();
   const { store } = settings;
   const socials = [
@@ -36,7 +36,7 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
   ].filter(Boolean) as { icon: (p: { className?: string }) => React.ReactNode; label: string; href?: string }[];
 
   return (
-    <footer className="relative overflow-hidden bg-[linear-gradient(180deg,#2f5f33_0%,#1f4123_100%)] text-white">
+    <footer className="relative overflow-clip bg-[linear-gradient(180deg,#2f5f33_0%,#1f4123_100%)] text-white">
       <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-32 h-96 w-96 rounded-full bg-signal/15 blur-3xl" />
       <div className="wrap relative pt-14 md:pt-20">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
@@ -106,6 +106,7 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
           <p className="flex gap-5">
             <Link href="/policies#privacy" className="transition-colors hover:text-white">{t("Privacy")}</Link>
             <Link href="/policies#terms" className="transition-colors hover:text-white">{t("Terms")}</Link>
+            <Link href={isAdmin ? "/admin" : "/admin/login"} className="transition-colors hover:text-white">{isAdmin ? t("Admin panel") : t("Admin login")}</Link>
           </p>
         </div>
       </div>
