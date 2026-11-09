@@ -70,7 +70,7 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
         {sub && <p className="mt-3 max-w-lg text-muted">{sub}</p>}
       </header>
 
-      <div className="mt-6 grid gap-8 lg:grid-cols-[230px_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-[230px_minmax(0,1fr)] [&>*]:min-w-0">
         <aside aria-label={t("Filters")}>
           <FilterPanel startOpen={false} labels={[t("Filter"), t("Show"), t("Hide")]}>
               <FilterGroup title={t("Category")}>

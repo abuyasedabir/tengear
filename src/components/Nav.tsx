@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { logout } from "@/app/admin/actions";
 import type { ProductArt } from "@/db/schema";
 import { formatTaka } from "@/lib/bd";
 import { useCart } from "@/lib/cart";
 import { LangSwitch, useT } from "./LangProvider";
 import { LogoMark, Wordmark } from "./Logo";
+import { MobileDrawer } from "./MobileDrawer";
 import { ProductTee } from "./Tee";
 import { IconArrow, IconBag, IconClose, IconHeart, IconMenu, IconSearch } from "./icons";
 
@@ -66,12 +67,7 @@ export function Nav({ isAdmin = false, data }: { isAdmin?: boolean; data: NavDat
     setProfileOpen(false);
   }, [pathname]);
 
-  useEffect(() => {
-    document.body.style.overflow = menuOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [menuOpen]);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
 
   useEffect(() => {
     if (!mega && !profileOpen) return;
@@ -228,33 +224,13 @@ export function Nav({ isAdmin = false, data }: { isAdmin?: boolean; data: NavDat
         </form>
       )}
 
-      {menuOpen && (
-        <div className="fixed inset-x-0 bottom-0 top-[76px] z-40 overflow-y-auto bg-bone text-ink lg:hidden">
-          <nav className="wrap flex flex-col gap-1 pb-24 pt-6" aria-label="Mobile">
-            <div className="flex items-center justify-between border-b border-ink/10 pb-4">
-              <span className="text-sm font-semibold text-muted">{t("Language")}</span>
-              <LangSwitch tone="light" className="text-[15px]" />
-            </div>
-            {[...LINKS, { href: "/wishlist", label: "Wishlist" }, { href: "/shop", label: "Search" }].map((l) => (
-              <Link key={l.label} href={l.href} onClick={() => setMenuOpen(false)} className="border-b border-ink/10 py-4 text-2xl font-semibold">
-                {t(l.label)}
-              </Link>
-            ))}
-            <Link
-              href={isAdmin ? "/admin" : "/admin/login"}
-              onClick={() => setMenuOpen(false)}
-              className="mt-5 flex items-center gap-3 rounded-2xl bg-pale p-4"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-leaf text-white"><IconUser className="h-6 w-6" /></span>
-              <span className="min-w-0 flex-1">
-                <b className="block">{isAdmin ? t("Admin panel") : t("Profile")}</b>
-                <span className="text-sm text-muted">{isAdmin ? t("Orders, products and settings") : t("Store owner? Sign in here")}</span>
-              </span>
-              <IconArrow className="h-5 w-5 shrink-0 text-leaf" />
-            </Link>
-          </nav>
-        </div>
-      )}
+      <MobileDrawer
+        open={menuOpen}
+        onClose={closeMenu}
+        isAdmin={isAdmin}
+        wishlistCount={ready ? wishlist.length : 0}
+        categories={data.categories}
+      />
     </header>
   );
 }
