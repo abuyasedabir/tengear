@@ -67,6 +67,8 @@ export const BN: Record<string, string> = {
   "Chat on WhatsApp": "হোয়াটসঅ্যাপে চ্যাট করুন",
   "Printed with {heart} in Kushtia and delivered to all 64 districts": "কুষ্টিয়ায় {heart} দিয়ে প্রিন্ট করা, পৌঁছে যায় ৬৪ জেলায়",
   "Footer": "ফুটার",
+  "Pay on delivery or with mobile banking.": "ডেলিভারির সময় বা মোবাইল ব্যাংকিংয়ে পেমেন্ট করুন।",
+  "Pay in cash when your order arrives.": "অর্ডার হাতে পেয়ে নগদে পেমেন্ট করুন।",
   "Admin login": "অ্যাডমিন লগইন",
   "Admin panel": "অ্যাডমিন প্যানেল",
   "Profile": "প্রোফাইল",

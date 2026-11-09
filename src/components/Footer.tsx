@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { getT } from "@/lib/i18n-server";
 import type { StoreSettings } from "@/lib/settings-defaults";
+import { FooterLinks } from "./FooterLinks";
 import { FooterSignup } from "./FooterSignup";
 import { Logo, Wordmark } from "./Logo";
-import { IconWhatsApp } from "./icons";
+import { IconCash, IconWhatsApp } from "./icons";
 
 type P = { className?: string };
 const line = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
@@ -15,6 +16,7 @@ const IconFacebook = ({ className }: P) => <svg viewBox="0 0 24 24" fill="curren
 const IconInstagram = ({ className }: P) => <svg {...line} className={className}><rect x="3.5" y="3.5" width="17" height="17" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.3" cy="6.7" r="0.6" fill="currentColor" /></svg>;
 const IconTikTok = ({ className }: P) => <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true"><path d="M16.2 3c.3 2.2 1.6 3.6 3.8 3.8v3a7.3 7.3 0 0 1-3.8-1.1v6a5.7 5.7 0 1 1-5.7-5.7l.6.1v3.1a2.6 2.6 0 1 0 1.9 2.5V3h3.2Z" /></svg>;
 const IconYouTube = ({ className }: P) => <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true"><path fillRule="evenodd" d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4a2.5 2.5 0 0 0-1.8 1.8A26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.8 1.8C5.8 19 12 19 12 19s6.2 0 7.8-.4a2.5 2.5 0 0 0 1.8-1.8A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8ZM10 15V9l5.2 3L10 15Z" /></svg>;
+const IconShield = ({ className }: P) => <svg {...line} className={className}><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></svg>;
 const IconHeart = ({ className }: P) => <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 9 2.4C21 15 12 20.5 12 20.5Z" /></svg>;
 
 const heading = "text-[12.5px] font-bold uppercase tracking-[0.16em] text-signal [html[lang=bn]_&]:text-[14px] [html[lang=bn]_&]:tracking-normal";
@@ -34,7 +36,19 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
   ].filter((s) => s.href);
 
   const { cod, bkash, nagad } = settings.payments;
-  const payLabels = [cod.enabled && t("Cash on Delivery"), bkash.enabled && bkash.number && "bKash", nagad.enabled && nagad.number && "Nagad"].filter(Boolean) as string[];
+  const pays = [
+    cod.enabled && {
+      key: "cod",
+      node: (
+        <>
+          <IconCash className="h-5 w-5 shrink-0 text-leaf" />
+          <span className="text-[13.5px] font-bold leading-tight text-leaf sm:text-[14.5px]">{t("Cash on Delivery")}</span>
+        </>
+      ),
+    },
+    bkash.enabled && bkash.number && { key: "bkash", node: <span className="text-[19px] font-extrabold italic tracking-tight text-[#e2136e]">bKash</span> },
+    nagad.enabled && nagad.number && { key: "nagad", node: <span className="text-[19px] font-extrabold tracking-tight text-[#ec6a1e]">Nagad</span> },
+  ].filter(Boolean) as { key: string; node: React.ReactNode }[];
 
   const columns: [string, [string, string][]][] = [
     [t("Shop"), [["/shop", t("All products")], ["/shop?flag=new", t("New arrivals")], ["/shop?flag=bestseller", t("Best sellers")], ["/studio", t("Design studio")], ["/wishlist", t("Wishlist")]]],
@@ -97,23 +111,9 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
           </div>
 
           {/* Links */}
-          <nav aria-label={t("Footer")} className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:col-span-7 xl:col-span-5">
-            {columns.map(([title, links]) => (
-              <div key={title}>
-                <h2 className={heading}>{title}</h2>
-                <ul className="mt-4 space-y-1">
-                  {links.map(([href, label]) => (
-                    <li key={href}>
-                      <Link href={href} className="group -mx-1 inline-flex items-center gap-0 rounded px-1 py-1.5 text-[15px] text-white/75 transition-colors hover:text-white">
-                        <span aria-hidden="true" className="h-[2px] w-0 rounded-full bg-signal transition-all duration-200 group-hover:mr-2 group-hover:w-3" />
-                        {label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </nav>
+          <div className="lg:col-span-7 xl:col-span-5">
+            <FooterLinks label={t("Footer")} headingClass={heading} columns={columns.map(([title, links]) => ({ title, links }))} />
+          </div>
 
           {/* Help card: stacked on phones and wide screens, one row on laptops */}
           <div className="lg:col-span-12 xl:col-span-3">
@@ -150,10 +150,22 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
           </div>
         </div>
 
-        {payLabels.length > 0 && (
-          <div className="mt-12 flex flex-wrap items-center gap-2 border-t border-white/10 pt-6">
-            <span className="mr-1 text-[13px] text-white/55">{t("We accept")}</span>
-            {payLabels.map((p) => <span key={p} className="rounded-lg bg-white px-3 py-1 text-[12.5px] font-bold text-leaf">{p}</span>)}
+        {pays.length > 0 && (
+          <div className="mt-12 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5 lg:flex lg:items-center lg:justify-between lg:gap-8">
+            <div className="flex items-center gap-3 lg:shrink-0">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-signal/15 text-signal"><IconShield className="h-5 w-5" /></span>
+              <div>
+                <p className="text-[16px] font-bold">{t("We accept")}</p>
+                <p className="text-[13px] text-white/55">{pays.length > 1 ? t("Pay on delivery or with mobile banking.") : t("Pay in cash when your order arrives.")}</p>
+              </div>
+            </div>
+            <ul className={`mt-4 grid gap-2.5 lg:mt-0 lg:flex lg:flex-1 lg:justify-end ${pays.length === 1 ? "grid-cols-1" : pays.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+              {pays.map((p) => (
+                <li key={p.key} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-white px-3 text-center shadow-[0_4px_14px_rgb(0_0_0/0.18)] lg:min-w-[150px] lg:px-5">
+                  {p.node}
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </div>
@@ -162,15 +174,16 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
 
       {/* Bottom strip */}
       <div className="bg-bone-2 text-ink">
-        <div className="wrap flex flex-col items-center gap-2 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-center text-[13.5px] lg:flex-row lg:justify-between lg:text-left">
+        <div className="wrap flex flex-col items-center gap-2.5 py-6 text-center text-[13.5px] lg:flex-row lg:justify-between lg:py-4 lg:text-left">
           <p className="order-2 text-muted lg:order-1">© {new Date().getFullYear()} TenGear · {t("Kushtia, Bangladesh")}</p>
-          <p className="order-1 font-medium lg:order-2">
+          <p className="order-1 max-w-xs text-[15px] font-semibold leading-snug text-leaf sm:max-w-none lg:order-2 lg:text-[14px]">
             {madeBefore}
             <IconHeart className="mx-1 inline-block h-[18px] w-[18px] -translate-y-px text-[#e3262c] motion-safe:animate-[heartbeat_1.6s_ease-in-out_infinite]" />
             {madeAfter}
           </p>
-          <p className="order-3 flex gap-5 text-muted">
+          <p className="order-3 flex items-center gap-3 text-muted">
             <Link href="/policies#privacy" className="transition-colors hover:text-leaf">{t("Privacy")}</Link>
+            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-muted/50" />
             <Link href="/policies#terms" className="transition-colors hover:text-leaf">{t("Terms")}</Link>
           </p>
         </div>
