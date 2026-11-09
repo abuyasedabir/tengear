@@ -38,7 +38,7 @@ export default async function ShopLayout({ children }: { children: React.ReactNo
       <AddedToast />
       <WhatsAppButton number={settings.store.whatsapp} />
       {/* Room so the phone tab bar never covers the end of the page */}
-      <div aria-hidden="true" className="h-[calc(76px+env(safe-area-inset-bottom))] lg:hidden" />
+      <div aria-hidden="true" className="h-[calc(76px+env(safe-area-inset-bottom))] bg-bone-2 lg:hidden" />
       <MobileTabBar
         whatsapp={settings.store.whatsapp}
         categories={categories.map((c) => ({ slug: c.slug, name: c.name }))}

@@ -432,3 +432,10 @@ button:disabled {
 /* Bangla reads better with a touch more line height and no tight tracking. */
 html[lang="bn"] body { line-height: 1.7; }
 html[lang="bn"] .display { letter-spacing: 0; line-height: 1.25; }
+
+@keyframes heartbeat {
+  0%, 60%, 100% { transform: translateY(-1px) scale(1); }
+  15% { transform: translateY(-1px) scale(1.18); }
+  30% { transform: translateY(-1px) scale(0.96); }
+  45% { transform: translateY(-1px) scale(1.1); }
+}

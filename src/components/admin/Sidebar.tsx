@@ -16,6 +16,7 @@ const LINKS = [
   ["/admin/options", "Colours, sizes & options"],
   ["/admin/graphics", "Design library"],
   ["/admin/customers", "Customers"],
+  ["/admin/subscribers", "Subscribers"],
   ["/admin/content", "Banners & reviews"],
   ["/admin/settings", "Settings & pricing"],
 ];
