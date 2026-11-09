@@ -46,8 +46,11 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
         </>
       ),
     },
-    bkash.enabled && bkash.number && { key: "bkash", node: <span className="text-[19px] font-extrabold italic tracking-tight text-[#e2136e]">bKash</span> },
-    nagad.enabled && nagad.number && { key: "nagad", node: <span className="text-[19px] font-extrabold tracking-tight text-[#ec6a1e]">Nagad</span> },
+    // Official logos, from bkash.com and nagad.com.bd
+    // eslint-disable-next-line @next/next/no-img-element
+    bkash.enabled && bkash.number && { key: "bkash", node: <img src="/payments/bkash.svg" alt="bKash" width={87} height={40} loading="lazy" className="h-8 w-auto sm:h-9" /> },
+    // eslint-disable-next-line @next/next/no-img-element
+    nagad.enabled && nagad.number && { key: "nagad", node: <img src="/payments/nagad.png" alt="Nagad" width={480} height={170} loading="lazy" className="h-8 w-auto max-w-full object-contain sm:h-9" /> },
   ].filter(Boolean) as { key: string; node: React.ReactNode }[];
 
   const columns: [string, [string, string][]][] = [
