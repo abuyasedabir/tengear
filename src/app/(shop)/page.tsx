@@ -7,17 +7,18 @@ import { ProductCard } from "@/components/ProductCard";
 import { ProductTee } from "@/components/Tee";
 import { TrustBar } from "@/components/TrustBar";
 import { getT } from "@/lib/i18n-server";
-import { getBanners, getCollections, getGraphics, getOptions, getProducts, getSettings, getSocialPosts, getTestimonials } from "@/lib/store";
+import { getBanners, getCategories, getCollections, getGraphics, getOptions, getProducts, getSettings, getSocialPosts, getTestimonials } from "@/lib/store";
 
 /** Colours offered in the quick designer, in the demo's order. */
 const DESIGNER_COLORS = ["ink", "bone", "bottle", "sand", "maroon"];
 
 export default async function HomePage() {
-  const [t, settings, options, graphics, collections, featured, bestsellers, newest, banners, reviews, social] = await Promise.all([
+  const [t, settings, options, graphics, categories, collections, featured, bestsellers, newest, banners, reviews, social] = await Promise.all([
     getT(),
     getSettings(),
     getOptions(),
     getGraphics(),
+    getCategories(),
     getCollections(),
     getProducts({ flag: "featured", limit: 8 }),
     getProducts({ flag: "bestseller", limit: 8 }),
@@ -42,13 +43,46 @@ export default async function HomePage() {
   const collectionTiles = await Promise.all(
     collections.slice(0, 3).map(async (c) => ({ collection: c, lead: (await getProducts({ collection: c.slug, limit: 1 }))[0] })),
   );
+  const categoryTiles = await Promise.all(
+    categories.slice(0, 6).map(async (c) => ({ category: c, lead: (await getProducts({ category: c.slug, limit: 1 }))[0] })),
+  );
   const [banner] = banners;
+  // The admin banner often already promotes bulk orders; don't say it twice.
+  const bannerIsBulk = !!banner?.ctaHref?.startsWith("/bulk");
+  const avg = reviews.length ? Math.round((reviews.reduce((n, r) => n + r.rating, 0) / reviews.length) * 10) / 10 : 0;
 
   return (
     <>
       <QuickDesigner swatches={designerSwatches.length ? designerSwatches : swatches.slice(0, 5)} designs={designs} />
 
       <PopularSlider slides={popular} />
+
+      {/* Shop by category */}
+      {categoryTiles.length > 0 && (
+        <section className="wrap pt-6 md:pt-10" aria-labelledby="home-cats">
+          <div className="flex items-end justify-between gap-4">
+            <h2 id="home-cats" className="text-[24px] font-bold md:text-[34px]">{t("Shop by category")}</h2>
+            <Link href="/shop" className="group flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-leaf"><span className="link-u">{t("All products")}</span> <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
+          </div>
+          <ul className="-mx-4 mt-5 no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-6 md:overflow-visible md:px-0">
+            {categoryTiles.map(({ category, lead }) => (
+              <li key={category.id} className="w-[38%] shrink-0 snap-start sm:w-[24%] md:w-auto">
+                <Link href={`/shop?category=${category.slug}`} className="group block text-center">
+                  <span className="block aspect-square overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#eef3ec,#dfe8dc)] ring-1 ring-ink/5 transition-[box-shadow,transform] duration-300 ease-[var(--ease-out-soft)] group-hover:-translate-y-1 group-hover:shadow-[var(--shadow-lift)] group-hover:ring-2 group-hover:ring-leaf/50">
+                    {lead?.images[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={lead.images[0]} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    ) : lead ? (
+                      <ProductTee style={lead.style} color={lead.hex} art={lead.art} shadow={false} className="h-full w-full p-3 transition-transform duration-500 group-hover:scale-105" />
+                    ) : null}
+                  </span>
+                  <span className="mt-2.5 block truncate text-[16px] font-semibold transition-colors group-hover:text-leaf md:text-[17px]">{t(category.name)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <ProductTabs
         tabs={[
@@ -58,9 +92,39 @@ export default async function HomePage() {
         ]}
       />
 
+      {/* How it works */}
+      <section className="wrap pb-10 md:pb-14" aria-labelledby="home-how">
+        <div className="rounded-3xl bg-bone-2 p-6 md:p-10">
+          <div className="text-center">
+            <p className="text-sm font-semibold text-leaf">{t("How it works")}</p>
+            <h2 id="home-how" className="display mt-1 text-[clamp(1.6rem,3.5vw,2.5rem)]">{t("Your shirt in three easy steps")}</h2>
+          </div>
+          <ol className="mt-8 grid gap-4 md:grid-cols-3">
+            {[
+              { n: 1, title: t("Pick a shirt"), body: t("Choose a ready-made design or a plain tee in your colour and size.") },
+              { n: 2, title: t("Make it yours"), body: t("Add your name, a photo or a design in the studio. You see the preview before you order.") },
+              { n: 3, title: t("Pay on delivery"), body: t("We print it and bring it to your door. Pay cash, bKash or Nagad when it arrives.") },
+            ].map((step) => (
+              <li key={step.n} className="lift flex gap-4 rounded-2xl bg-white p-5 shadow-[var(--shadow-soft)] md:p-6">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-leaf text-lg font-bold text-white">{step.n}</span>
+                <span>
+                  <span className="block text-[19px] font-bold">{step.title}</span>
+                  <span className="mt-1 block text-[16px] leading-relaxed text-muted">{step.body}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+            <Link href="/studio" className="btn btn-sky justify-center !rounded-full">{t("Start designing")} <IconArrow className="arrow h-5 w-5" /></Link>
+            <Link href="/shop" className="btn justify-center !rounded-full border border-ink/20 bg-white text-ink hover:border-leaf hover:text-leaf">{t("Shop ready-made")}</Link>
+          </div>
+        </div>
+      </section>
+
       <TrustBar />
 
       {/* Bulk orders */}
+      {!bannerIsBulk && (
       <section className="wrap pt-8 md:pt-12">
         <Link href="/bulk" className="group relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-[linear-gradient(120deg,#2f6534,#1f4123)] p-6 text-white shadow-[var(--shadow-soft)] transition-shadow duration-500 hover:shadow-[var(--shadow-lift)] md:flex-row md:items-center md:justify-between md:p-10">
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-sky/20 blur-3xl" />
@@ -72,10 +136,11 @@ export default async function HomePage() {
           <span className="btn btn-sky relative shrink-0 !rounded-full">{t("Get a bulk quote")} <IconArrow className="arrow h-5 w-5" /></span>
         </Link>
       </section>
+      )}
 
       {/* Collections */}
       {collectionTiles.length > 0 && (
-        <section className="wrap py-14 md:py-20">
+        <section className={`wrap pb-14 md:pb-20 ${bannerIsBulk ? "pt-8 md:pt-12" : "pt-14 md:pt-20"}`}>
           <Heading title={t("Collections")} href="/shop" cta={t("All products")} />
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {collectionTiles.map(({ collection, lead }) => (
@@ -90,8 +155,8 @@ export default async function HomePage() {
                 )}
                 <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/75 to-transparent" />
                 <div className="relative mt-auto w-full p-5">
-                  <h3 className="text-3xl font-bold">{collection.name}</h3>
-                  <p className="mt-1 flex items-center justify-between gap-2 text-sm opacity-90">{collection.tagline} <IconArrow className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" /></p>
+                  <h3 className="text-3xl font-bold md:text-4xl">{collection.name}</h3>
+                  <p className="mt-1 flex items-center justify-between gap-2 text-[15px] opacity-90">{collection.tagline} <IconArrow className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1" /></p>
                 </div>
               </Link>
             ))}
@@ -123,16 +188,20 @@ export default async function HomePage() {
       {reviews.length > 0 && (
         <section className="wrap pb-14 md:pb-20">
           <Heading title={t("Customer reviews")} />
+          <p className="mt-3 flex items-center justify-center gap-2 text-[15px] text-muted">
+            <span className="flex gap-0.5 text-leaf" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <IconStar key={i} className={`h-4 w-4 ${i < Math.round(avg) ? "" : "opacity-20"}`} />)}</span>
+            {t("{avg} out of 5 from {n} reviews", { avg, n: reviews.length })}
+          </p>
           <div className="mt-8 grid gap-4 md:grid-cols-3">
             {reviews.slice(0, 6).map((r) => (
-              <figure key={r.id} className="reveal flex flex-col justify-between gap-6 rounded-3xl bg-bone-2 p-6 shadow-[var(--shadow-soft)]">
+              <figure key={r.id} className="reveal lift flex flex-col justify-between gap-6 rounded-3xl bg-bone-2 p-6 shadow-[var(--shadow-soft)]">
                 <div>
                   <div className="flex gap-0.5 text-leaf" aria-label={t("{n} out of 5 stars", { n: r.rating })}>
                     {Array.from({ length: 5 }, (_, i) => <IconStar key={i} className={`h-4 w-4 ${i < r.rating ? "" : "opacity-20"}`} />)}
                   </div>
-                  <blockquote className="mt-4 text-lg font-medium leading-snug">“{r.quote}”</blockquote>
+                  <blockquote className="mt-4 text-lg font-medium leading-snug md:text-[19px]">“{r.quote}”</blockquote>
                 </div>
-                <figcaption className="text-sm"><b>{r.name}</b>{r.location && <span className="text-muted"> · {r.location}</span>}</figcaption>
+                <figcaption className="text-[15px]"><b>{r.name}</b>{r.location && <span className="text-muted"> · {r.location}</span>}</figcaption>
               </figure>
             ))}
           </div>
@@ -168,12 +237,12 @@ export default async function HomePage() {
 function Heading({ title, href, cta, external }: { title: string; href?: string; cta?: string; external?: boolean }) {
   return (
     <div className="text-center">
-      <h2 className="title-rule text-[22px] font-semibold md:text-3xl">{title}</h2>
+      <h2 className="title-rule text-[24px] font-bold md:text-[34px]">{title}</h2>
       {href && cta && (
         external ? (
-          <a href={href} target="_blank" rel="noopener" className="mt-3 flex w-fit mx-auto items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">{cta} <IconArrow className="h-4 w-4" /></a>
+          <a href={href} target="_blank" rel="noopener" className="group mt-3 mx-auto flex w-fit items-center gap-2 text-[15px] font-semibold text-leaf"><span className="link-u">{cta}</span> <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-1" /></a>
         ) : (
-          <Link href={href} className="mt-3 flex w-fit mx-auto items-center gap-2 text-sm font-semibold text-leaf underline-offset-4 hover:underline">{cta} <IconArrow className="h-4 w-4" /></Link>
+          <Link href={href} className="group mt-3 mx-auto flex w-fit items-center gap-2 text-[15px] font-semibold text-leaf"><span className="link-u">{cta}</span> <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
         )
       )}
     </div>

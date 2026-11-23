@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { BN } from "./i18n-bn";
 import { and, asc, desc, eq, inArray, like, or, gte, lte, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { mergeSettings, type StoreSettings } from "./settings-defaults";
@@ -61,6 +62,20 @@ export type ProductFilters = {
   limit?: number;
 };
 
+/** The query itself, plus the English words behind any Bangla the shopper typed. */
+export function searchTerms(q: string): string[] {
+  const clean = q.replace(/[%_]/g, "").trim();
+  if (!clean) return [];
+  const terms = [clean];
+  if (/[ঀ-৿]/.test(clean)) {
+    for (const [en, bn] of Object.entries(BN)) {
+      if (en.length <= 40 && !en.includes("{") && bn.includes(clean)) terms.push(en);
+      if (terms.length >= 8) break;
+    }
+  }
+  return terms;
+}
+
 export async function getProducts(f: ProductFilters = {}): Promise<ProductView[]> {
   const where = [eq(s.products.active, true)];
   if (f.category) {
@@ -78,8 +93,8 @@ export async function getProducts(f: ProductFilters = {}): Promise<ProductView[]
   if (f.min != null) where.push(gte(s.products.price, f.min));
   if (f.max != null) where.push(lte(s.products.price, f.max));
   if (f.q) {
-    const term = `%${f.q.replace(/[%_]/g, "")}%`;
-    where.push(or(like(s.products.name, term), like(s.products.description, term), like(s.products.code, term))!);
+    const terms = searchTerms(f.q).map((t) => `%${t}%`);
+    where.push(or(...terms.flatMap((term) => [like(s.products.name, term), like(s.products.description, term), like(s.products.code, term)]))!);
   }
   if (f.color) where.push(sql`exists (select 1 from json_each(${s.products.colors}) where value = ${f.color})`);
   if (f.size) where.push(sql`exists (select 1 from json_each(${s.products.sizes}) where value = ${f.size})`);

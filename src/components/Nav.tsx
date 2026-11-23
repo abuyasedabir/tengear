@@ -10,6 +10,7 @@ import { useCart } from "@/lib/cart";
 import { LangSwitch, useT } from "./LangProvider";
 import { LogoMark, Wordmark } from "./Logo";
 import { MobileDrawer } from "./MobileDrawer";
+import { SearchPanel } from "./SearchPanel";
 import { ProductTee } from "./Tee";
 import { IconArrow, IconBag, IconClose, IconHeart, IconMenu, IconSearch } from "./icons";
 
@@ -49,7 +50,6 @@ export function Nav({ isAdmin = false, data }: { isAdmin?: boolean; data: NavDat
   const [searchOpen, setSearchOpen] = useState(false);
   const [mega, setMega] = useState<Mega | null>(null);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const closeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const profileTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -68,6 +68,7 @@ export function Nav({ isAdmin = false, data }: { isAdmin?: boolean; data: NavDat
   }, [pathname]);
 
   const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const closeSearch = useCallback(() => setSearchOpen(false), []);
 
   useEffect(() => {
     if (!mega && !profileOpen) return;
@@ -202,26 +203,15 @@ export function Nav({ isAdmin = false, data }: { isAdmin?: boolean; data: NavDat
       </div>
 
       {searchOpen && (
-        <form
-          className="border-t border-ink/10 bg-bone text-ink"
-          onSubmit={(e) => {
-            e.preventDefault();
-            setSearchOpen(false);
-            router.push(`/shop?q=${encodeURIComponent(query.trim())}`);
-          }}
-        >
-          <div className="wrap flex items-center gap-3 py-3">
-            <IconSearch className="h-5 w-5 shrink-0" />
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("Search shirts, collections, designs")}
-              aria-label={t("Search products")}
-              className="h-10 w-full bg-transparent text-lg outline-none"
-            />
-          </div>
-        </form>
+        <SearchPanel
+          onClose={closeSearch}
+          popular={[
+            { href: "/shop?flag=new", name: "New Arrivals" },
+            { href: "/shop?flag=bestseller", name: "Best Sellers" },
+            ...data.categories.slice(0, 3).map((c) => ({ href: `/shop?category=${c.slug}`, name: c.name })),
+            ...data.collections.slice(0, 3).map((c) => ({ href: `/shop?collection=${c.slug}`, name: c.name })),
+          ]}
+        />
       )}
 
       <MobileDrawer

@@ -15,6 +15,7 @@ export default async function CheckoutPage() {
         nagad: { number: payments.nagad.number, accountType: payments.nagad.accountType },
       }}
       eta={shipping.eta}
+      rates={{ kushtia: shipping.kushtia, dhaka: shipping.dhaka, outside: shipping.outside, freeAbove: shipping.freeAbove }}
     />
   );
 }
