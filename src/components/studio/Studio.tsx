@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { graphicUrl, Tee } from "../Tee";
-import { IconDownload, IconFlip, IconLayers, IconRedo, IconSearch, IconShapes, IconShirt, IconSparkle, IconTrash, IconType, IconUndo, IconUpload, IconZoom } from "../icons";
+import { IconCheck, IconDownload, IconFlip, IconLayers, IconRedo, IconSearch, IconShapes, IconShirt, IconSparkle, IconTrash, IconType, IconUndo, IconUpload, IconZoom } from "../icons";
 import { LayerBody, TextShape as TextPreview } from "./LayerShape";
 import { TEMPLATES, buildTemplate, type Template } from "./templates";
 import { Stage } from "./Stage";
@@ -687,7 +687,7 @@ function ShirtPanel({ options, config, setConfig, setShirtColor }: {
         <div className="flex flex-wrap gap-0.5">
           {options.colors.map((c) => (
             <button key={c.key} onClick={() => setShirtColor(c.key)} aria-label={tr(c.label)} title={tr(c.label)} aria-pressed={config.color === c.key} className="flex h-11 w-11 items-center justify-center">
-              <span className={`block h-8 w-8 rounded-full border border-ink/25 transition-transform hover:scale-110 ${config.color === c.key ? "ring-2 ring-ink ring-offset-2 ring-offset-bone" : ""}`} style={{ background: c.value }} />
+              <span className={`flex h-8 w-8 items-center justify-center rounded-full border border-ink/20 shadow-[inset_0_-2px_4px_rgb(0_0_0/0.12)] transition-transform duration-200 hover:scale-110 ${config.color === c.key ? "scale-110 ring-[2.5px] ring-leaf ring-offset-2 ring-offset-bone" : ""}`} style={{ background: c.value, color: contrastColor(c.value) }}>{config.color === c.key && <IconCheck className="h-4 w-4" />}</span>
             </button>
           ))}
         </div>
@@ -710,13 +710,29 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 function Choice({ list, value, onPick }: { list: Option[]; value: string; onPick: (key: string) => void }) {
   const tr = useT();
   return (
-    <div className="space-y-1.5">
-      {list.map((o) => (
-        <button key={o.key} onClick={() => onPick(o.key)} aria-pressed={value === o.key} className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left text-sm transition-colors ${value === o.key ? "border-leaf bg-pale" : "border-bone-3 hover:border-leaf"}`}>
-          <span><b className="block">{tr(o.label)}</b><span className="text-xs text-muted">{tr(o.value)}</span></span>
-          {o.priceDelta !== 0 && <span className="shrink-0 text-xs font-semibold">+৳{o.priceDelta}</span>}
-        </button>
-      ))}
+    <div className="space-y-2">
+      {list.map((o) => {
+        const on = value === o.key;
+        return (
+          <button
+            key={o.key}
+            onClick={() => onPick(o.key)}
+            aria-pressed={on}
+            className={`group flex w-full items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition-all duration-300 ease-[var(--ease-out-soft)] ${on ? "border-leaf bg-[linear-gradient(135deg,#f3f9f1,#e4f1e0)] shadow-[0_6px_16px_rgb(47_101_52/0.16)]" : "border-ink/10 bg-white hover:-translate-y-0.5 hover:border-leaf/50 hover:shadow-[var(--shadow-soft)]"}`}
+          >
+            <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${on ? "border-leaf bg-leaf text-white" : "border-ink/25 bg-white group-hover:border-leaf/60"}`}>
+              {on && <IconCheck className="h-3.5 w-3.5" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <b className={`block text-[15px] leading-snug ${on ? "text-leaf" : ""}`}>{tr(o.label)}</b>
+              <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">{tr(o.value)}</span>
+            </span>
+            <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12.5px] font-bold ${o.priceDelta !== 0 ? (on ? "bg-leaf text-white" : "bg-pale text-leaf") : "text-muted"}`}>
+              {o.priceDelta !== 0 ? `+৳${o.priceDelta}` : tr("Included")}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }

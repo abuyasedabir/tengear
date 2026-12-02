@@ -703,4 +703,5 @@ export const BN: Record<string, string> = {
   "Please enter your order number and mobile number.": "আপনার অর্ডার নম্বর ও মোবাইল নম্বর দিন।",
   "{n} items": "{n}টি পণ্য",
   "1 item": "১টি পণ্য",
+  "Included": "অন্তর্ভুক্ত",
 };

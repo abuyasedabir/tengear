@@ -283,36 +283,37 @@ function ProfilePanel({ open, isAdmin, wishlistCount }: { open: boolean; isAdmin
   );
 }
 
-const megaHead = "text-[13px] font-bold uppercase tracking-[0.12em] text-leaf [html[lang=bn]_&]:tracking-normal [html[lang=bn]_&]:text-[15px]";
-const megaLink = "block py-1.5 text-[15.5px] text-ink/80 transition-colors hover:translate-x-0.5 hover:text-leaf";
+const megaHead = "flex items-center gap-2.5 text-[13px] font-bold uppercase tracking-[0.14em] text-leaf before:h-4 before:w-1 before:rounded-full before:bg-signal [html[lang=bn]_&]:tracking-normal [html[lang=bn]_&]:text-[15px]";
+const megaLink = "group/ml -mx-3 flex items-center gap-2.5 rounded-xl px-3 py-2 text-[15.5px] font-medium text-ink-soft transition-all duration-200 hover:bg-pale/70 hover:pl-4 hover:text-leaf";
+const MegaArrow = () => <IconArrow className="ml-auto h-4 w-4 -translate-x-1 opacity-0 transition-all duration-200 group-hover/ml:translate-x-0 group-hover/ml:opacity-100" />;
 
 function ShopMega({ data }: { data: NavData }) {
   const t = useT();
   return (
     <>
-      <div className="grid grid-cols-[1fr_1fr_1fr_minmax(0,1.5fr)] gap-8 p-8">
+      <div className="grid grid-cols-[1fr_1fr_1fr_minmax(0,1.5fr)] gap-10 p-8 xl:px-10">
         <div>
           <p className={megaHead}>{t("Categories")}</p>
           <ul className="mt-3">
-            <li><Link href="/shop" className={megaLink}>{t("All shirts")}</Link></li>
-            {data.categories.map((c) => <li key={c.slug}><Link href={`/shop?category=${c.slug}`} className={megaLink}>{c.name}</Link></li>)}
+            <li><Link href="/shop" className={`${megaLink} !font-bold`}>{t("All shirts")}<MegaArrow /></Link></li>
+            {data.categories.map((c) => <li key={c.slug}><Link href={`/shop?category=${c.slug}`} className={megaLink}>{t(c.name)}<MegaArrow /></Link></li>)}
           </ul>
         </div>
         <div>
           <p className={megaHead}>{t("Collections")}</p>
           <ul className="mt-3">
-            {data.collections.map((c) => <li key={c.slug}><Link href={`/shop?collection=${c.slug}`} className={megaLink}>{c.name}</Link></li>)}
-            <li><Link href="/shop?flag=bestseller" className={megaLink}>{t("Best sellers")}</Link></li>
-            <li><Link href="/shop?flag=featured" className={megaLink}>{t("Featured")}</Link></li>
+            {data.collections.map((c) => <li key={c.slug}><Link href={`/shop?collection=${c.slug}`} className={megaLink}>{t(c.name)}<MegaArrow /></Link></li>)}
+            <li><Link href="/shop?flag=bestseller" className={megaLink}><span aria-hidden="true">🔥</span>{t("Best sellers")}<MegaArrow /></Link></li>
+            <li><Link href="/shop?flag=featured" className={megaLink}><span aria-hidden="true">⭐</span>{t("Featured")}<MegaArrow /></Link></li>
           </ul>
         </div>
         <div>
           <p className={megaHead}>{t("Shop by colour")}</p>
-          <ul className="mt-3 grid grid-cols-1 gap-0.5">
+          <ul className="mt-3 grid grid-cols-1">
             {data.colors.slice(0, 8).map((c) => (
               <li key={c.key}>
-                <Link href={`/shop?color=${c.key}`} className={`${megaLink} flex items-center gap-2.5`}>
-                  <span className="h-4 w-4 shrink-0 rounded-full border border-black/15" style={{ background: c.hex }} />{t(c.label)}
+                <Link href={`/shop?color=${c.key}`} className={megaLink}>
+                  <span className="h-5 w-5 shrink-0 rounded-full border border-black/15 shadow-[inset_0_-2px_3px_rgb(0_0_0/0.15)] transition-transform duration-200 group-hover/ml:scale-110 group-hover/ml:ring-2 group-hover/ml:ring-leaf/40 group-hover/ml:ring-offset-1" style={{ background: c.hex }} />{t(c.label)}<MegaArrow />
                 </Link>
               </li>
             ))}

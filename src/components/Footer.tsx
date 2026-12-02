@@ -154,17 +154,18 @@ export async function Footer({ settings }: { settings: StoreSettings }) {
         </div>
 
         {pays.length > 0 && (
-          <div className="mt-12 rounded-2xl border border-white/10 bg-white/[0.04] p-4 sm:p-5 lg:flex lg:items-center lg:justify-between lg:gap-8">
-            <div className="flex items-center gap-3 lg:shrink-0">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-signal/15 text-signal"><IconShield className="h-5 w-5" /></span>
+          <div className="relative mt-12 overflow-hidden rounded-3xl border border-white/10 bg-[linear-gradient(120deg,rgb(255_255_255/0.07),rgb(255_255_255/0.02))] p-5 sm:p-6 lg:flex lg:items-center lg:justify-between lg:gap-8 lg:px-8">
+            <div aria-hidden="true" className="pointer-events-none absolute -left-16 -top-20 h-48 w-48 rounded-full bg-signal/15 blur-3xl" />
+            <div className="relative flex items-center gap-3.5 lg:shrink-0">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-signal text-ink shadow-[0_6px_16px_rgb(0_0_0/0.25)]"><IconShield className="h-6 w-6" /></span>
               <div>
-                <p className="text-[16px] font-bold">{t("We accept")}</p>
-                <p className="text-[13px] text-white/55">{pays.length > 1 ? t("Pay on delivery or with mobile banking.") : t("Pay in cash when your order arrives.")}</p>
+                <p className="text-[18px] font-bold tracking-tight">{t("We accept")}</p>
+                <p className="mt-0.5 text-[14px] text-white/70">{pays.length > 1 ? t("Pay on delivery or with mobile banking.") : t("Pay in cash when your order arrives.")}</p>
               </div>
             </div>
-            <ul className={`mt-4 grid gap-2.5 lg:mt-0 lg:flex lg:flex-1 lg:justify-end ${pays.length === 1 ? "grid-cols-1" : pays.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
+            <ul className={`relative mt-5 grid gap-3 lg:mt-0 lg:flex lg:flex-1 lg:justify-end ${pays.length === 1 ? "grid-cols-1" : pays.length === 2 ? "grid-cols-2" : "grid-cols-3"}`}>
               {pays.map((p) => (
-                <li key={p.key} className="flex h-14 items-center justify-center gap-2 rounded-xl bg-white px-3 text-center shadow-[0_4px_14px_rgb(0_0_0/0.18)] lg:min-w-[150px] lg:px-5">
+                <li key={p.key} className="flex h-16 items-center justify-center gap-2 rounded-2xl bg-white px-3 text-center shadow-[0_6px_18px_rgb(0_0_0/0.22)] ring-1 ring-white/60 transition-all duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:shadow-[0_14px_28px_rgb(0_0_0/0.32)] lg:min-w-[170px] lg:px-6">
                   {p.node}
                 </li>
               ))}
