@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useCart } from "@/lib/cart";
-import { formatTaka } from "@/lib/bd";
+import { formatTaka, waDigits } from "@/lib/bd";
 import { CartThumb } from "./CartThumb";
 import { LangSwitch, useT } from "./LangProvider";
 import { LogoMark } from "./Logo";
@@ -28,7 +28,7 @@ export function MobileTabBar({ whatsapp, categories, collections }: { whatsapp: 
   const t = useT();
   const { count, ready } = useCart();
   const [sheet, setSheet] = useState<"browse" | "cart" | null>(null);
-  const digits = whatsapp.replace(/\D/g, "");
+  const digits = waDigits(whatsapp);
   const homeActive = pathname === "/" && !sheet;
 
   const close = useCallback(() => setSheet(null), []);

@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { IconClose, IconRuler } from "./icons";
 import { useT } from "./LangProvider";
+import { waDigits } from "@/lib/bd";
 
 export type SizeRow = { key: string; label: string; value: string; priceDelta: number };
 
@@ -32,7 +33,7 @@ export function HowToMeasure() {
 export function SizeGuideButton({ sizes, whatsapp }: { sizes: SizeRow[]; whatsapp?: string }) {
   const t = useT();
   const dialog = useRef<HTMLDialogElement>(null);
-  const digits = whatsapp?.replace(/\D/g, "");
+  const digits = whatsapp && waDigits(whatsapp);
   return (
     <>
       <button type="button" onClick={() => dialog.current?.showModal()} className="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold underline underline-offset-4">

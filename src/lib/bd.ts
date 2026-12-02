@@ -16,6 +16,15 @@ export function normalizePhone(input: string): string | null {
   return match ? match[1] : null;
 }
 
+/** Digits for a wa.me link. WhatsApp needs the country code, so 01XXXXXXXXX becomes 8801XXXXXXXXX. */
+export function waDigits(input: string): string {
+  const d = input.replace(/\D/g, "");
+  if (d.startsWith("880")) return d;
+  if (d.startsWith("0")) return `88${d}`;
+  if (/^1[3-9]\d{8}$/.test(d)) return `880${d}`;
+  return d;
+}
+
 export function formatTaka(amount: number): string {
   return `৳${amount.toLocaleString("en-IN")}`;
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { BulkForm } from "@/components/BulkForm";
-import { DISTRICTS } from "@/lib/bd";
+import { DISTRICTS, waDigits } from "@/lib/bd";
 import { getT } from "@/lib/i18n-server";
 import { getOptions, getSettings } from "@/lib/store";
 
@@ -26,7 +26,7 @@ const STEPS = [
 export default async function BulkPage() {
   const [t, settings, options] = await Promise.all([getT(), getSettings(), getOptions()]);
   const tiers = [...settings.bulk.tiers].sort((a, b) => a.min - b.min);
-  const whatsapp = settings.store.whatsapp.replace(/\D/g, "");
+  const whatsapp = waDigits(settings.store.whatsapp);
 
   return (
     <div className="bg-[linear-gradient(180deg,var(--color-bone-2),var(--color-bone)_520px)]">

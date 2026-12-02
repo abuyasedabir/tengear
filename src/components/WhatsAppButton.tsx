@@ -3,12 +3,13 @@
 import { usePathname } from "next/navigation";
 import { IconWhatsApp } from "./icons";
 import { useT } from "./LangProvider";
+import { waDigits } from "@/lib/bd";
 
 /** Floating chat button. Many Bangladeshi shoppers prefer to ask a quick question on WhatsApp before ordering. */
 export function WhatsAppButton({ number }: { number: string }) {
   const pathname = usePathname();
   const t = useT();
-  const digits = number.replace(/\D/g, "");
+  const digits = waDigits(number);
   // Keep the studio canvas and checkout free of distractions.
   if (!digits || pathname.startsWith("/studio") || pathname.startsWith("/checkout")) return null;
 

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getT } from "@/lib/i18n-server";
 import { getSettings } from "@/lib/store";
+import { waDigits } from "@/lib/bd";
 
 export const metadata: Metadata = { title: "Contact", description: "Get in touch with TenGear in Kushtia, Bangladesh." };
 
 export default async function ContactPage() {
   const [t, { store }] = await Promise.all([getT(), getSettings()]);
-  const whatsapp = store.whatsapp.replace(/\D/g, "");
+  const whatsapp = waDigits(store.whatsapp);
   const rows = [
     store.phone && { label: t("Call us"), value: store.phone, href: `tel:${store.phone.replace(/\s/g, "")}` },
     whatsapp && { label: "WhatsApp", value: store.whatsapp, href: `https://wa.me/${whatsapp}` },

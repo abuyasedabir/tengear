@@ -7,7 +7,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { IconCheck, IconWhatsApp } from "@/components/icons";
 import { OrderItemImage } from "@/components/OrderItemImage";
 import { db, schema as s } from "@/db";
-import { formatTaka } from "@/lib/bd";
+import { formatTaka, waDigits } from "@/lib/bd";
 import { getT } from "@/lib/i18n-server";
 import { getSettings } from "@/lib/store";
 import { METHOD_LABELS, PAYMENT_LABELS, STATUS_LABELS } from "@/lib/orders";
@@ -50,7 +50,7 @@ export default async function OrderPage({ params, searchParams }: {
   const productIds = items.flatMap((i) => (i.productId ? [i.productId] : []));
   const products = productIds.length ? await db.select().from(s.products).where(inArray(s.products.id, productIds)) : [];
 
-  const wa = settings.store.whatsapp.replace(/\D/g, "");
+  const wa = waDigits(settings.store.whatsapp);
   const cancelled = order.status === "cancelled";
   const reached = STEPS.indexOf(order.status as (typeof STEPS)[number]);
 

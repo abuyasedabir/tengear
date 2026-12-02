@@ -5,6 +5,7 @@ import { FooterLinks } from "./FooterLinks";
 import { FooterSignup } from "./FooterSignup";
 import { Logo, Wordmark } from "./Logo";
 import { IconCash, IconWhatsApp } from "./icons";
+import { waDigits } from "@/lib/bd";
 
 type P = { className?: string };
 const line = { viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
@@ -24,8 +25,8 @@ const heading = "text-[12.5px] font-bold uppercase tracking-[0.16em] text-signal
 export async function Footer({ settings }: { settings: StoreSettings }) {
   const t = await getT();
   const { store } = settings;
-  const whatsappDigits = store.whatsapp.replace(/\D/g, "");
-  const waHref = whatsappDigits && `https://wa.me/${whatsappDigits.startsWith("88") ? whatsappDigits : `88${whatsappDigits}`}`;
+  const whatsappDigits = waDigits(store.whatsapp);
+  const waHref = whatsappDigits && `https://wa.me/${whatsappDigits}`;
 
   const socials = [
     { label: "Facebook", href: store.facebook, icon: IconFacebook },
