@@ -37,7 +37,7 @@ export function Sidebar({ pending, bulkNew = 0 }: { pending: number; bulkNew?: n
           {LINKS.map(([href, label]) => {
             const active = href === "/admin" ? pathname === href : pathname.startsWith(href);
             return (
-              <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined} className={`flex items-center justify-between px-3 py-2.5 text-sm font-semibold transition-colors ${active ? "bg-signal text-ink" : "text-bone/80 hover:bg-ink-2 hover:text-bone"}`}>
+              <Link key={href} href={href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined} className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-[15px] font-semibold transition-colors ${active ? "bg-signal text-ink" : "text-bone/80 hover:bg-ink-2 hover:text-bone"}`}>
                 {label}
                 {(() => {
                   const n = href === "/admin/orders" ? pending : href === "/admin/bulk" ? bulkNew : 0;

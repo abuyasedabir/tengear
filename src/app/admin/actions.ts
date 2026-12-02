@@ -1,10 +1,11 @@
 "use server";
 
+import { NEXT_STATUS } from "@/lib/order-steps";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db, schema as s } from "@/db";
 import { endSession, requireAdmin, startSession } from "@/lib/auth";
 import { allow, clientIp } from "@/lib/rate-limit";
@@ -83,6 +84,18 @@ export async function updateOrder(_: FormResult, f: FormData): Promise<FormResul
   if (status !== order.status || note) await db.insert(s.orderEvents).values({ orderId: id, status, note });
   revalidatePath("/admin", "layout");
   return saved;
+}
+
+/** Moves an order one step forward. Does nothing if someone already moved it. */
+export async function advanceOrder(f: FormData): Promise<void> {
+  await requireAdmin();
+  const id = int(f, "id");
+  const from = str(f, "from") as s.OrderStatus;
+  const next = NEXT_STATUS[from];
+  if (!next) return;
+  const moved = await db.update(s.orders).set({ status: next, updatedAt: Date.now() }).where(and(eq(s.orders.id, id), eq(s.orders.status, from))).returning({ id: s.orders.id });
+  if (moved.length) await db.insert(s.orderEvents).values({ orderId: id, status: next, note: "" });
+  revalidatePath("/admin", "layout");
 }
 
 /* ---------- Bulk requests ---------- */

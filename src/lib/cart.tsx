@@ -35,6 +35,7 @@ type Ctx = {
   replace: (key: string, item: CartItem) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
+  restore: (item: CartItem, index: number) => void;
   clear: () => void;
   wishlist: number[];
   toggleWish: (id: number) => void;
@@ -101,6 +102,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const remove = useCallback((key: string) => setItems((current) => current.filter((i) => i.key !== key)), []);
+  /** Puts a removed item back where it was. */
+  const restore = useCallback((item: CartItem, index: number) => {
+    setItems((current) => (current.some((i) => i.key === item.key) ? current : [...current.slice(0, index), item, ...current.slice(index)]));
+  }, []);
   const clear = useCallback(() => setItems([]), []);
   const toggleWish = useCallback((id: number) => {
     setWishlist((current) => (current.includes(id) ? current.filter((x) => x !== id) : [...current, id]));
@@ -116,13 +121,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
       replace,
       setQty,
       remove,
+      restore,
       clear,
       wishlist,
       toggleWish,
       lastAdded,
       dismissAdded,
     }),
-    [ready, items, add, replace, setQty, remove, clear, wishlist, toggleWish, lastAdded, dismissAdded],
+    [ready, items, add, replace, setQty, remove, restore, clear, wishlist, toggleWish, lastAdded, dismissAdded],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

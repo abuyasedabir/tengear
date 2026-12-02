@@ -60,13 +60,10 @@ export default async function HomePage() {
       {/* Shop by category */}
       {categoryTiles.length > 0 && (
         <section className="wrap pt-6 md:pt-10" aria-labelledby="home-cats">
-          <div className="flex items-end justify-between gap-4">
-            <h2 id="home-cats" className="text-[24px] font-bold md:text-[34px]">{t("Shop by category")}</h2>
-            <Link href="/shop" className="group flex shrink-0 items-center gap-1.5 text-[15px] font-semibold text-leaf"><span className="link-u">{t("All products")}</span> <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-1" /></Link>
-          </div>
-          <ul className="-mx-4 mt-5 no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:grid md:grid-cols-6 md:overflow-visible md:px-0">
+          <div id="home-cats"><Heading title={t("Shop by category")} href="/shop" cta={t("All products")} /></div>
+          <ul className="-mx-4 mt-5 no-scrollbar flex snap-x gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:justify-center md:gap-4 md:overflow-visible md:px-0">
             {categoryTiles.map(({ category, lead }) => (
-              <li key={category.id} className="w-[38%] shrink-0 snap-start sm:w-[24%] md:w-auto">
+              <li key={category.id} className="w-[38%] shrink-0 snap-start sm:w-[24%] md:w-[calc((100%-5*1rem)/6)]">
                 <Link href={`/shop?category=${category.slug}`} className="group block text-center">
                   <span className="block aspect-square overflow-hidden rounded-2xl bg-[linear-gradient(160deg,#eef3ec,#dfe8dc)] ring-1 ring-ink/5 transition-[box-shadow,transform] duration-300 ease-[var(--ease-out-soft)] group-hover:-translate-y-1 group-hover:shadow-[var(--shadow-lift)] group-hover:ring-2 group-hover:ring-leaf/50">
                     {lead?.images[0] ? (
@@ -96,8 +93,8 @@ export default async function HomePage() {
       <section className="wrap pb-10 md:pb-14" aria-labelledby="home-how">
         <div className="rounded-3xl bg-bone-2 p-6 md:p-10">
           <div className="text-center">
-            <p className="text-sm font-semibold text-leaf">{t("How it works")}</p>
-            <h2 id="home-how" className="display mt-1 text-[clamp(1.6rem,3.5vw,2.5rem)]">{t("Your shirt in three easy steps")}</h2>
+            <p className="eyebrow">{t("How it works")}</p>
+            <h2 id="home-how" className="section-title mt-2">{t("Your shirt in three easy steps")}</h2>
           </div>
           <ol className="mt-8 grid gap-4 md:grid-cols-3">
             {[
@@ -109,7 +106,7 @@ export default async function HomePage() {
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-leaf text-lg font-bold text-white">{step.n}</span>
                 <span>
                   <span className="block text-[19px] font-bold">{step.title}</span>
-                  <span className="mt-1 block text-[16px] leading-relaxed text-muted">{step.body}</span>
+                  <span className="mt-1 block text-[16px] leading-relaxed text-ink-soft">{step.body}</span>
                 </span>
               </li>
             ))}
@@ -129,9 +126,9 @@ export default async function HomePage() {
         <Link href="/bulk" className="group relative flex flex-col gap-5 overflow-hidden rounded-3xl bg-[linear-gradient(120deg,#2f6534,#1f4123)] p-6 text-white shadow-[var(--shadow-soft)] transition-shadow duration-500 hover:shadow-[var(--shadow-lift)] md:flex-row md:items-center md:justify-between md:p-10">
           <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-sky/20 blur-3xl" />
           <div className="relative">
-            <p className="text-sm font-semibold text-signal">{t("Bulk & team orders")}</p>
+            <p className="eyebrow !text-signal">{t("Bulk & team orders")}</p>
             <h2 className="display mt-2 text-[clamp(1.75rem,4vw,2.75rem)]">{t("Shirts for your team, batch or office?")}</h2>
-            <p className="mt-2 max-w-xl text-white/80">{t("Order {min} or more and save up to {off}%. Free mockup before we print.", { min: settings.bulk.minQty, off: Math.max(0, ...settings.bulk.tiers.map((x) => x.off)) })}</p>
+            <p className="mt-3 max-w-xl text-[17px] text-white/85">{t("Order {min} or more and save up to {off}%. Free mockup before we print.", { min: settings.bulk.minQty, off: Math.max(0, ...settings.bulk.tiers.map((x) => x.off)) })}</p>
           </div>
           <span className="btn btn-sky relative shrink-0 !rounded-full">{t("Get a bulk quote")} <IconArrow className="arrow h-5 w-5" /></span>
         </Link>
@@ -199,7 +196,7 @@ export default async function HomePage() {
                   <div className="flex gap-0.5 text-leaf" aria-label={t("{n} out of 5 stars", { n: r.rating })}>
                     {Array.from({ length: 5 }, (_, i) => <IconStar key={i} className={`h-4 w-4 ${i < r.rating ? "" : "opacity-20"}`} />)}
                   </div>
-                  <blockquote className="mt-4 text-lg font-medium leading-snug md:text-[19px]">“{r.quote}”</blockquote>
+                  <blockquote className="mt-4 text-lg font-medium leading-relaxed text-ink-soft md:text-[19px]">“{r.quote}”</blockquote>
                 </div>
                 <figcaption className="text-[15px]"><b>{r.name}</b>{r.location && <span className="text-muted"> · {r.location}</span>}</figcaption>
               </figure>
@@ -237,7 +234,7 @@ export default async function HomePage() {
 function Heading({ title, href, cta, external }: { title: string; href?: string; cta?: string; external?: boolean }) {
   return (
     <div className="text-center">
-      <h2 className="title-rule text-[24px] font-bold md:text-[34px]">{title}</h2>
+      <h2 className="title-rule section-title">{title}</h2>
       {href && cta && (
         external ? (
           <a href={href} target="_blank" rel="noopener" className="group mt-3 mx-auto flex w-fit items-center gap-2 text-[15px] font-semibold text-leaf"><span className="link-u">{cta}</span> <IconArrow className="h-4 w-4 transition-transform group-hover:translate-x-1" /></a>

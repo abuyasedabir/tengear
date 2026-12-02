@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { count, desc, eq, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, ne, sql } from "drizzle-orm";
 import { Card, PageTitle, Pill } from "@/components/admin/fields";
 import { IconCheck } from "@/components/icons";
 import { db, schema as s } from "@/db";
@@ -10,6 +10,14 @@ import { getSettings } from "@/lib/store";
 export const dynamic = "force-dynamic";
 
 export default async function OverviewPage() {
+  // Midnight in Bangladesh (UTC+6).
+  const dayMs = 86_400_000;
+  const today = Math.floor((Date.now() + 6 * 3_600_000) / dayMs) * dayMs - 6 * 3_600_000;
+  const since = async (from: number) => {
+    const [row] = await db.select({ orders: count(), revenue: sql<number>`coalesce(sum(${s.orders.total}), 0)` }).from(s.orders).where(and(ne(s.orders.status, "cancelled"), gte(s.orders.createdAt, from)));
+    return { orders: row.orders, revenue: Number(row.revenue) };
+  };
+  const [day, week, month] = await Promise.all([since(today), since(today - 6 * dayMs), since(today - 29 * dayMs)]);
   const [settings, [totals], [toVerify], [customers], recent, [samples], [photos]] = await Promise.all([
     getSettings(),
     db.select({ orders: count(), revenue: sql<number>`coalesce(sum(${s.orders.total}), 0)` }).from(s.orders).where(ne(s.orders.status, "cancelled")),
@@ -44,12 +52,22 @@ export default async function OverviewPage() {
       <PageTitle title="Overview" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(([label, value, href]) => (
-          <Link key={label} href={href} className="border border-ink/10 bg-white p-5 transition-colors hover:border-ink">
+          <Link key={label} href={href} className="lift rounded-2xl border border-ink/10 bg-white p-5 hover:border-leaf">
             <p className="text-sm text-muted">{label}</p>
             <p className="mt-1 text-3xl font-bold">{value}</p>
           </Link>
         ))}
       </div>
+
+      <section aria-label="Sales" className="mt-3 grid gap-3 sm:grid-cols-3">
+        {([["Today", day], ["Last 7 days", week], ["Last 30 days", month]] as const).map(([label, v]) => (
+          <div key={label} className="rounded-2xl bg-bone-2 p-5">
+            <p className="text-sm text-muted">{label}</p>
+            <p className="mt-1 text-2xl font-bold text-leaf">{formatTaka(v.revenue)}</p>
+            <p className="text-sm text-muted">{v.orders} {v.orders === 1 ? "order" : "orders"}</p>
+          </div>
+        ))}
+      </section>
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <Card title="Latest orders">

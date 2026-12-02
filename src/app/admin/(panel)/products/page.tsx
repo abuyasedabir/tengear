@@ -14,7 +14,7 @@ export default async function ProductsPage() {
   return (
     <>
       <PageTitle title="Products" description="Click any product to edit its photos, price, colours and sizes." action={<Link href="/admin/products/new" className="btn btn-signal">+ Add a product</Link>} />
-      <div className="overflow-x-auto border border-ink/10 bg-white">
+      <div className="overflow-x-auto rounded-2xl border border-ink/10 bg-white">
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead><tr className="spec border-b border-ink/10 text-muted"><th className="p-3 font-normal">Product</th><th className="p-3 font-normal">Colours</th><th className="p-3 font-normal">Labels</th><th className="p-3 font-normal">Shown on site</th><th className="p-3 text-right font-normal">Price</th></tr></thead>
           <tbody className="divide-y divide-ink/10">

@@ -253,6 +253,20 @@ export function Studio({ options, graphics, fees, initial }: Props) {
 
   const selected = layers.find((l) => l.id === selectedId) ?? null;
 
+  /** Picking something on the shirt opens the panel that edits it. */
+  function selectOnShirt(id: string | null) {
+    setSelectedId(id);
+    const layer = layers.find((l) => l.id === id);
+    if (layer) setTab(layer.type === "text" ? "text" : layer.source === "graphic" ? "graphics" : "upload");
+  }
+
+  function startAgain() {
+    setLayers([]);
+    commit([]);
+    setSelectedId(null);
+    setMessage({ tone: "info", text: "Shirt cleared. Press Undo to bring your design back." });
+  }
+
   /* ---------- Keyboard ---------- */
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -433,9 +447,9 @@ export function Studio({ options, graphics, fees, initial }: Props) {
     <div className="bg-bone-2">
       <div className="mx-auto grid max-w-[1800px] lg:h-[calc(100svh-96px)] lg:min-h-[640px] lg:grid-cols-[76px_330px_1fr_320px]">
         {/* Tabs */}
-        <nav aria-label={tr("Studio tools")} className="no-scrollbar order-2 flex overflow-x-auto bg-ink text-bone lg:order-none lg:flex-col">
+        <nav aria-label={tr("Studio tools")} className="no-scrollbar sticky top-[calc(76px+max(44svh,260px))] z-20 order-2 flex overflow-x-auto bg-ink text-bone lg:static lg:order-none lg:flex-col">
           {TABS.map(({ key, label, icon: Icon }) => (
-            <button key={key} onClick={() => setTab(key)} aria-current={tab === key} className={`flex min-h-16 min-w-[16.66%] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors lg:min-h-20 lg:flex-none ${tab === key ? "bg-signal text-ink" : "hover:bg-ink-2"}`}>
+            <button key={key} onClick={() => setTab(key)} aria-current={tab === key} className={`flex min-h-16 min-w-[16.66%] flex-1 flex-col items-center justify-center gap-1 text-[12px] font-semibold transition-colors lg:min-h-20 lg:flex-none ${tab === key ? "bg-signal text-ink" : "hover:bg-ink-2"}`}>
               <Icon className="h-5 w-5" /> {tr(label)}
               {key === "layers" && layers.length > 0 && <span className="sr-only">({layers.length})</span>}
             </button>
@@ -443,7 +457,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
         </nav>
 
         {/* Tool panel */}
-        <section aria-label={tab} className="order-3 overflow-y-auto bg-bone p-4 lg:order-none lg:border-r lg:border-ink/10">
+        <section aria-label={tr(TABS.find((x) => x.key === tab)!.label)} className="order-3 min-h-[40svh] bg-bone p-4 lg:min-h-0 lg:overflow-y-auto lg:order-none lg:border-r lg:border-ink/10">
           {tab === "shirt" && <ShirtPanel options={options} config={config} setConfig={setConfig} setShirtColor={setShirtColor} />}
           {tab === "ideas" && (
             <IdeasPanel
@@ -501,15 +515,18 @@ export function Studio({ options, graphics, fees, initial }: Props) {
         </section>
 
         {/* Stage */}
-        <section aria-label={tr("Live preview")} className="relative order-1 flex h-[58svh] min-h-[380px] flex-col overflow-hidden bg-[radial-gradient(62%_56%_at_50%_44%,#ffffff_0%,#f1f6ef_52%,#dde8d9_100%)] lg:order-none lg:h-auto">
+        <section aria-label={tr("Live preview")} className="sticky top-[76px] z-20 order-1 flex h-[44svh] min-h-[260px] flex-col overflow-hidden bg-[radial-gradient(62%_56%_at_50%_44%,#ffffff_0%,#f1f6ef_52%,#dde8d9_100%)] lg:relative lg:top-0 lg:order-none lg:h-auto">
           <div className="absolute inset-x-3 top-3 z-10 flex items-start justify-between">
             <div className="flex gap-1">
               <button onClick={undo} disabled={past.length === 0} aria-label={tr("Undo")} title={tr("Undo")} className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconUndo className="h-5 w-5" /></button>
               <button onClick={redo} disabled={future.length === 0} aria-label={tr("Redo")} title={tr("Redo")} className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconRedo className="h-5 w-5" /></button>
             </div>
             <div className="flex gap-1">
+              {!selected && layers.length > 0 && (
+                <button onClick={startAgain} className="flex h-10 items-center rounded-lg bg-white/90 px-3 text-sm font-semibold shadow-sm transition-colors hover:bg-white">{tr("Start again")}</button>
+              )}
               {selected && (
-                <button onClick={() => removeLayer(selected.id)} className="flex h-10 items-center gap-1.5 rounded-lg bg-white/90 px-3 text-sm font-semibold text-[#c0392b] shadow-sm"><IconTrash className="h-4 w-4" /> Remove</button>
+                <button onClick={() => removeLayer(selected.id)} className="flex h-10 items-center gap-1.5 rounded-lg bg-white/90 px-3 text-sm font-semibold text-[#c0392b] shadow-sm"><IconTrash className="h-4 w-4" /> {tr("Remove")}</button>
               )}
               <button onClick={() => setZoom((z) => !z)} aria-pressed={zoom} aria-label={zoom ? tr("Zoom out") : tr("Zoom in on the print")} title={zoom ? tr("Zoom out") : tr("Zoom in")} className={`flex h-10 w-10 items-center justify-center rounded-lg shadow-sm transition-colors ${zoom ? "bg-leaf text-white" : "bg-white/90 hover:bg-white"}`}><IconZoom className="h-5 w-5" /></button>
               <button onClick={download} disabled={busy !== ""} aria-label={tr("Download a preview image")} title={tr("Download a preview image")} className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/90 shadow-sm backdrop-blur transition-colors hover:bg-white disabled:opacity-40"><IconDownload className="h-5 w-5" /></button>
@@ -524,14 +541,14 @@ export function Studio({ options, graphics, fees, initial }: Props) {
               color={colorHex}
               layers={layers}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={selectOnShirt}
               onChange={changeLayer}
               onCommit={() => commit()}
             />
           </div>
 
-          <div className="absolute bottom-3 left-3 z-10 flex items-end gap-2">
-            <button onClick={() => { setSide(otherSide); setSelectedId(null); }} aria-label={tr(otherSide === "back" ? "Show the back" : "Show the front")} className="group w-20 rounded-xl bg-white/90 p-1 shadow-md transition-transform hover:-translate-y-0.5">
+          <div className="absolute bottom-3 left-3 z-10 flex items-end gap-2 max-lg:bottom-2 max-lg:left-2">
+            <button onClick={() => { setSide(otherSide); setSelectedId(null); }} aria-label={tr(otherSide === "back" ? "Show the back" : "Show the front")} className="group w-14 rounded-xl lg:w-20 bg-white/90 p-1 shadow-md transition-transform hover:-translate-y-0.5">
               <Tee style={config.style} side={otherSide} color={colorHex} shadow={false} className="h-auto w-full">
                 {otherLayers.length > 0 && (
                   <g>
@@ -546,6 +563,18 @@ export function Studio({ options, graphics, fees, initial }: Props) {
               <span className="spec block text-center">{tr(otherSide)}</span>
             </button>
           </div>
+          {message && (
+            <div className={`absolute inset-x-3 top-16 z-10 flex items-start gap-2 rounded-xl p-3 text-sm font-semibold shadow-md lg:hidden ${message.tone === "error" ? "bg-[#fbe9e7] text-[#9b2c1f]" : message.tone === "info" ? "bg-pale text-leaf" : "bg-[#f8ecd2]"}`}>
+              <p role="alert" className="min-w-0 flex-1">{tr(message.text)}</p>
+              <button onClick={() => setMessage(null)} aria-label={tr("Dismiss")} className="-m-2 flex h-9 w-9 shrink-0 items-center justify-center text-lg leading-none">×</button>
+            </div>
+          )}
+          {hydrated && layers.length === 0 && !message && (
+            <div className="absolute inset-x-0 bottom-4 z-10 mx-auto flex w-fit gap-2">
+              <button onClick={() => setTab("ideas")} className="rounded-full bg-leaf px-4 py-2 text-sm font-bold text-white shadow-md transition-transform hover:-translate-y-0.5">{tr("Pick an idea")}</button>
+              <button onClick={() => setTab("text")} className="rounded-full bg-white px-4 py-2 text-sm font-bold text-leaf shadow-md transition-transform hover:-translate-y-0.5">{tr("Add text")}</button>
+            </div>
+          )}
           <p className="spec absolute bottom-4 right-3 z-10 rounded-full bg-white/90 px-3 py-1 shadow-sm">{tr(side)}</p>
         </section>
 
@@ -555,8 +584,21 @@ export function Studio({ options, graphics, fees, initial }: Props) {
           <h1 className="display mt-1 text-3xl md:text-4xl">{editKey ? tr("Editing design") : initial.product ? tr("Your {name}", { name: initial.product.name }) : tr("Design studio")}</h1>
 
           {message && (
-            <p role="alert" className={`mt-3 rounded-lg p-3 text-sm font-medium ${message.tone === "error" ? "bg-[#c0392b]/10 text-[#9b2c1f]" : message.tone === "info" ? "bg-pale text-leaf" : "bg-[#d49a2a]/20"}`}>{tr(message.text)}</p>
+            <p role="alert" className={`mt-3 hidden rounded-lg p-3 text-sm font-medium lg:block ${message.tone === "error" ? "bg-[#c0392b]/10 text-[#9b2c1f]" : message.tone === "info" ? "bg-pale text-leaf" : "bg-[#d49a2a]/20"}`}>{tr(message.text)}</p>
           )}
+
+          <ol className="mt-4 grid grid-cols-3 gap-1.5 text-[12px] font-semibold" aria-label={tr("How it works")}>
+            {[
+              { label: "Shirt", done: true },
+              { label: "Design", done: layers.length > 0 },
+              { label: "Size", done: layers.length > 0 },
+            ].map((step, i) => (
+              <li key={step.label} className={`flex items-center gap-1.5 rounded-full px-2 py-1.5 ${step.done ? "bg-pale text-leaf" : "bg-bone-2 text-muted"}`}>
+                <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] ${step.done ? "bg-leaf text-white" : "bg-bone-3 text-ink"}`}>{i + 1}</span>
+                {tr(step.label)}
+              </li>
+            ))}
+          </ol>
 
           <dl className="mt-4 space-y-1.5 border-t border-ink/15 pt-3 text-sm" aria-live="polite">
             {breakdown.map((line) => (
@@ -574,7 +616,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
             <p className="field-label">{tr("Size")}</p>
             <div className="flex flex-wrap gap-1.5">
               {options.sizes.map((s) => (
-                <button key={s.key} onClick={() => setConfig((c) => ({ ...c, size: s.key }))} aria-pressed={config.size === s.key} className={`h-10 min-w-11 border px-2 text-sm font-semibold transition-colors ${config.size === s.key ? "border-ink bg-ink text-bone" : "border-ink/25 hover:border-ink"}`}>{s.label}</button>
+                <button key={s.key} onClick={() => setConfig((c) => ({ ...c, size: s.key }))} aria-pressed={config.size === s.key} className={`h-11 min-w-11 rounded-lg border px-2 text-sm font-semibold transition-colors ${config.size === s.key ? "border-leaf bg-leaf text-white" : "border-ink/25 hover:border-leaf"}`}>{s.label}</button>
               ))}
             </div>
             <Link href="/size-guide" target="_blank" className="mt-1.5 inline-block text-xs underline underline-offset-2">{tr("Size guide")}</Link>
@@ -582,18 +624,31 @@ export function Studio({ options, graphics, fees, initial }: Props) {
 
           <div className="mt-4 flex items-center justify-between">
             <p className="text-sm font-semibold">{tr("Quantity")}</p>
-            <div className="flex h-10 items-center border border-ink/25">
+            <div className="flex h-11 items-center rounded-lg border border-ink/25">
               <button aria-label={tr("Decrease quantity")} onClick={() => setQty((q) => Math.max(1, q - 1))} className="h-full w-10">−</button>
               <input aria-label={tr("Quantity")} inputMode="numeric" value={qty} onChange={(e) => setQty(Math.max(1, Math.min(200, Number(e.target.value.replace(/\D/g, "")) || 1)))} className="h-full w-10 bg-transparent text-center font-semibold outline-none" />
               <button aria-label={tr("Increase quantity")} onClick={() => setQty((q) => Math.min(200, q + 1))} className="h-full w-10">+</button>
             </div>
           </div>
 
-          <button onClick={addToCart} disabled={busy !== "" || uploading} className="btn btn-signal mt-4 w-full">
+          <button onClick={addToCart} disabled={busy !== "" || uploading} className="btn btn-sky mt-4 w-full">
             {busy === "cart" ? tr("Saving your design…") : editKey ? `${tr("Update cart")} · ${formatTaka(unitPrice * qty)}` : `${tr("Add to cart")} · ${formatTaka(unitPrice * qty)}`}
           </button>
           <p className="mt-3 text-xs leading-relaxed text-muted">{tr("Your design saves automatically on this device. Drag anything on the shirt to move it, and pull the corners to resize.")}</p>
         </aside>
+      </div>
+
+      {/* Phones: size, price and Add to cart always within reach, above the tab bar. */}
+      <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-30 flex items-center gap-2 border-t border-ink/10 bg-white p-2.5 pb-7 shadow-[0_-6px_18px_rgb(16_40_20/0.12)] lg:hidden">
+        <label className="shrink-0">
+          <span className="sr-only">{tr("Size")}</span>
+          <select value={config.size} onChange={(e) => setConfig((c) => ({ ...c, size: e.target.value }))} className="h-12 rounded-lg border border-ink/25 bg-white px-2 text-base font-bold">
+            {options.sizes.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
+          </select>
+        </label>
+        <button onClick={addToCart} disabled={busy !== "" || uploading} className="btn btn-sky min-w-0 flex-1 !px-3">
+          <span className="truncate">{busy === "cart" ? tr("Saving your design…") : `${editKey ? tr("Update cart") : tr("Add to cart")} · ${formatTaka(unitPrice * qty)}`}</span>
+        </button>
       </div>
     </div>
   );
@@ -620,7 +675,7 @@ function ShirtPanel({ options, config, setConfig, setShirtColor }: {
       <Group title="Style">
         <div className="grid grid-cols-3 gap-1.5">
           {options.styles.map((s) => (
-            <button key={s.key} onClick={() => setConfig((c) => ({ ...c, style: s.key }))} aria-pressed={config.style === s.key} className={`border p-1.5 text-xs font-semibold transition-colors ${config.style === s.key ? "border-ink bg-white" : "border-transparent bg-bone-2 hover:border-ink/40"}`}>
+            <button key={s.key} onClick={() => setConfig((c) => ({ ...c, style: s.key }))} aria-pressed={config.style === s.key} className={`rounded-xl border p-1.5 text-[13px] font-semibold transition-colors ${config.style === s.key ? "border-leaf bg-pale" : "border-transparent bg-bone-2 hover:border-leaf"}`}>
               <Tee style={s.key} color="#F1EEE6" shadow={false} className="h-auto w-full" title={tr(s.label)} />
               <span className="mt-1 block leading-tight">{tr(s.label)}</span>
               {s.priceDelta > 0 && <span className="block font-normal text-muted">+৳{s.priceDelta}</span>}
@@ -657,7 +712,7 @@ function Choice({ list, value, onPick }: { list: Option[]; value: string; onPick
   return (
     <div className="space-y-1.5">
       {list.map((o) => (
-        <button key={o.key} onClick={() => onPick(o.key)} aria-pressed={value === o.key} className={`flex w-full items-start justify-between gap-3 border p-2.5 text-left text-sm transition-colors ${value === o.key ? "border-ink bg-white" : "border-bone-3 hover:border-ink/40"}`}>
+        <button key={o.key} onClick={() => onPick(o.key)} aria-pressed={value === o.key} className={`flex w-full items-start justify-between gap-3 rounded-xl border p-3 text-left text-sm transition-colors ${value === o.key ? "border-leaf bg-pale" : "border-bone-3 hover:border-leaf"}`}>
           <span><b className="block">{tr(o.label)}</b><span className="text-xs text-muted">{tr(o.value)}</span></span>
           {o.priceDelta !== 0 && <span className="shrink-0 text-xs font-semibold">+৳{o.priceDelta}</span>}
         </button>
@@ -856,12 +911,13 @@ function AddAnother({ onAdd }: { onAdd: (text: string) => void }) {
 }
 
 function ImageControls({ selected, onEdit, placements }: { selected: ImageLayer; onEdit: (id: string, patch: Partial<Layer>) => void; placements: { label: string; x: number; y: number; w: number }[] }) {
+  const tr = useT();
   return (
     <div className="mt-5 rounded-xl border border-bone-3 bg-white/60 p-3">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="truncate text-sm font-bold">Editing: {selected.name}</h3>
+        <h3 className="truncate text-sm font-bold">{tr("Editing: {name}", { name: selected.name })}</h3>
         <button onClick={() => onEdit(selected.id, { flip: !selected.flip })} aria-pressed={Boolean(selected.flip)} className={`flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-semibold transition-colors ${selected.flip ? "border-leaf bg-pale" : "border-bone-3 hover:border-leaf"}`}>
-          <IconFlip className="h-4 w-4" /> Mirror
+          <IconFlip className="h-4 w-4" /> {tr("Mirror")}
         </button>
       </div>
       {selected.source === "graphic" && selected.graphicId && selected.color && (
@@ -1019,16 +1075,16 @@ function LayersPanel({ layers, selectedId, onSelect, onRemove, onMove, onDuplica
       <PanelTitle>Layers</PanelTitle>
       <ul className="space-y-1.5">
         {[...layers].reverse().map((l) => (
-          <li key={l.id} className={`border p-2 ${l.id === selectedId ? "border-ink bg-white" : "border-bone-3"}`}>
+          <li key={l.id} className={`rounded-xl border p-2.5 ${l.id === selectedId ? "border-ink bg-white" : "border-bone-3"}`}>
             <button onClick={() => onSelect(l)} className="flex w-full items-center gap-2 text-left">
               <span className="spec w-11 shrink-0 text-muted">{tr(l.side)}</span>
               <span className="truncate text-sm font-semibold">{l.type === "text" ? l.text : l.name}</span>
             </button>
             <div className="mt-1.5 flex items-center gap-1 text-xs font-semibold">
-              <button onClick={() => onMove(l.id, 1)} className="h-8 border border-bone-3 px-2 hover:border-ink">{tr("Forward")}</button>
-              <button onClick={() => onMove(l.id, -1)} className="h-8 border border-bone-3 px-2 hover:border-ink">{tr("Back")}</button>
-              <button onClick={() => onDuplicate(l)} className="h-8 border border-bone-3 px-2 hover:border-ink">{tr("Copy")}</button>
-              <button onClick={() => onEdit(l.id, { side: l.side === "front" ? "back" : "front" })} className="h-8 border border-bone-3 px-2 hover:border-ink" title={tr("Move to the other side")}>{tr("Flip")}</button>
+              <button onClick={() => onMove(l.id, 1)} className="h-9 rounded-lg border border-bone-3 px-2 transition-colors hover:border-leaf hover:bg-pale">{tr("Forward")}</button>
+              <button onClick={() => onMove(l.id, -1)} className="h-9 rounded-lg border border-bone-3 px-2 transition-colors hover:border-leaf hover:bg-pale">{tr("Back")}</button>
+              <button onClick={() => onDuplicate(l)} className="h-9 rounded-lg border border-bone-3 px-2 transition-colors hover:border-leaf hover:bg-pale">{tr("Copy")}</button>
+              <button onClick={() => onEdit(l.id, { side: l.side === "front" ? "back" : "front" })} className="h-9 rounded-lg border border-bone-3 px-2 transition-colors hover:border-leaf hover:bg-pale" title={tr("Move to the other side")}>{tr("Flip")}</button>
               <button onClick={() => onRemove(l.id)} aria-label={tr("Remove")} className="ml-auto flex h-8 w-8 items-center justify-center text-signal-2"><IconTrash className="h-4 w-4" /></button>
             </div>
           </li>

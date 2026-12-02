@@ -2,13 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq, inArray } from "drizzle-orm";
-import { updateOrder } from "../../../actions";
+import { advanceOrder, updateOrder } from "../../../actions";
 import { Card, Pill, Select, TextArea, Field } from "@/components/admin/fields";
 import { OrderItemImage } from "@/components/OrderItemImage";
 import { PrintFiles } from "@/components/admin/PrintFiles";
 import { AdminForm } from "@/components/admin/ui";
 import { db, schema as s } from "@/db";
 import { formatTaka } from "@/lib/bd";
+import { CopyButton } from "@/components/CopyButton";
+import { IconWhatsApp } from "@/components/icons";
+import { NEXT_LABEL, waNumber } from "@/lib/order-steps";
 import type { Layer } from "@/lib/design";
 import { METHOD_LABELS, PAYMENT_LABELS, STATUS_LABELS } from "@/lib/orders";
 import "@/lib/studio-fonts";
@@ -100,7 +103,15 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
         <div className="space-y-6">
           <Card title="Update order">
-            <AdminForm action={updateOrder} className="space-y-3">
+            {NEXT_LABEL[order.status] && (
+              <form action={advanceOrder} className="mb-4 border-b border-ink/10 pb-4">
+                <input type="hidden" name="id" value={order.id} />
+                <input type="hidden" name="from" value={order.status} />
+                <button className="btn btn-leaf w-full">{NEXT_LABEL[order.status]}</button>
+              </form>
+            )}
+            {/* Keyed so the form shows the new status after a one-tap step. */}
+            <AdminForm key={order.status} action={updateOrder} className="space-y-3">
               <input type="hidden" name="id" value={order.id} />
               <Select label="Order status" name="status" defaultValue={order.status} options={s.ORDER_STATUSES.map((v) => ({ value: v, label: STATUS_LABELS[v] }))} hint="Customers see this on their tracking page." />
               <Select label="Payment status" name="paymentStatus" defaultValue={order.paymentStatus} options={s.PAYMENT_STATUSES.map((v) => ({ value: v, label: PAYMENT_LABELS[v] }))} />
@@ -123,8 +134,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
           <Card title="Customer">
             <address className="space-y-0.5 text-sm not-italic">
-              <p className="font-semibold">{order.name}</p>
-              <p><a className="underline" href={`tel:${order.phone}`}>{order.phone}</a></p>
+              <p className="text-base font-semibold">{order.name}</p>
+              <p className="text-base">{order.phone}</p>
+              <div className="flex flex-wrap gap-2 py-2">
+                <a href={`tel:${order.phone}`} className="inline-flex min-h-10 items-center rounded-full border border-ink/20 px-4 font-semibold hover:border-leaf hover:bg-pale">Call</a>
+                <a href={`https://wa.me/${waNumber(order.phone)}?text=${encodeURIComponent(`Hello ${order.name}, this is TenGear about your order ${order.number}.`)}`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#25d366] px-4 font-semibold text-[#0b3d1f]"><IconWhatsApp className="h-5 w-5" /> WhatsApp</a>
+                <CopyButton text={`${order.name}\n${order.phone}\n${order.address}\n${order.area ? `${order.area}, ` : ""}${order.district}`} label="Copy address" done="Copied" />
+              </div>
               {order.email && <p><a className="underline" href={`mailto:${order.email}`}>{order.email}</a></p>}
               <p className="pt-2">{order.address}</p>
               <p>{order.area && `${order.area}, `}{order.district}</p>

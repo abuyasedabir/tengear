@@ -3,16 +3,27 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { asc, eq, inArray } from "drizzle-orm";
-import { IconCheck } from "@/components/icons";
+import { CopyButton } from "@/components/CopyButton";
+import { IconCheck, IconWhatsApp } from "@/components/icons";
 import { OrderItemImage } from "@/components/OrderItemImage";
 import { db, schema as s } from "@/db";
 import { formatTaka } from "@/lib/bd";
 import { getT } from "@/lib/i18n-server";
+import { getSettings } from "@/lib/store";
 import { METHOD_LABELS, PAYMENT_LABELS, STATUS_LABELS } from "@/lib/orders";
 
 export const metadata: Metadata = { title: "Your order", robots: { index: false } };
 
 const STEPS = ["pending", "confirmed", "printing", "shipped", "delivered"] as const;
+
+/** What the customer can expect at each stage. */
+const NEXT: Record<(typeof STEPS)[number], string> = {
+  pending: "We'll call you soon to confirm your order.",
+  confirmed: "Your order is confirmed and waiting to be printed.",
+  printing: "Your shirt is being printed now.",
+  shipped: "Your parcel is with the courier. Please keep your phone on.",
+  delivered: "Your order has been delivered. Enjoy your shirt!",
+};
 
 function sameToken(a: string, b: string) {
   const x = Buffer.from(a);
@@ -30,7 +41,8 @@ export default async function OrderPage({ params, searchParams }: {
   const [order] = await db.select().from(s.orders).where(eq(s.orders.number, number));
   if (!order || !t || !sameToken(t, order.token)) notFound();
 
-  const [items, events] = await Promise.all([
+  const [settings, items, events] = await Promise.all([
+    getSettings(),
     db.select().from(s.orderItems).where(eq(s.orderItems.orderId, order.id)),
     db.select().from(s.orderEvents).where(eq(s.orderEvents.orderId, order.id)).orderBy(asc(s.orderEvents.createdAt)),
   ]);
@@ -38,13 +50,14 @@ export default async function OrderPage({ params, searchParams }: {
   const productIds = items.flatMap((i) => (i.productId ? [i.productId] : []));
   const products = productIds.length ? await db.select().from(s.products).where(inArray(s.products.id, productIds)) : [];
 
+  const wa = settings.store.whatsapp.replace(/\D/g, "");
   const cancelled = order.status === "cancelled";
   const reached = STEPS.indexOf(order.status as (typeof STEPS)[number]);
 
   return (
     <div className="wrap py-8 md:py-12">
       {isNew && (
-        <div className="mb-8 flex items-start gap-3 bg-bottle p-5 text-bone">
+        <div className="mb-8 flex items-start gap-3 rounded-2xl bg-bottle p-5 text-bone">
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-bone text-bottle"><IconCheck className="h-5 w-5" /></span>
           <div>
             <p className="text-lg font-bold">{tr("Thank you, {name}. Your order is in.", { name: order.name.split(" ")[0] })}</p>
@@ -55,20 +68,32 @@ export default async function OrderPage({ params, searchParams }: {
 
       <p className="spec text-muted">{tr("Order")}</p>
       <h1 className="display mt-2 text-[clamp(2.25rem,6vw,4rem)]">{order.number}</h1>
-      <p className="mt-2 text-muted">{tr("Placed")} {new Date(order.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" })}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <CopyButton text={order.number} label={tr("Copy order number")} done={tr("Copied")} />
+        {wa && (
+          <a href={`https://wa.me/${wa}?text=${encodeURIComponent(`Hi TenGear, I have a question about order ${order.number}.`)}`} target="_blank" rel="noopener" className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#25d366] px-4 text-[14px] font-semibold text-[#0b3d1f] transition-[filter] hover:brightness-105">
+            <IconWhatsApp className="h-5 w-5" /> {tr("Ask about this order")}
+          </a>
+        )}
+      </div>
+      <p className="mt-3 text-muted">{tr("Placed")} {new Date(order.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dhaka" })}</p>
 
       <section aria-label={tr("Order progress")} className="mt-8">
         {cancelled ? (
-          <p className="bg-signal/10 p-4 font-semibold text-signal-2">{tr("This order was cancelled. If this seems wrong, please contact us.")}</p>
+          <p className="rounded-2xl bg-signal/10 p-4 font-semibold text-signal-2">{tr("This order was cancelled. If this seems wrong, please contact us.")}</p>
         ) : (
-          <ol className="grid grid-cols-5 gap-1">
-            {STEPS.map((step, i) => (
-              <li key={step}>
-                <div className={`h-1.5 ${i <= reached ? "bg-signal" : "bg-bone-3"}`} />
-                <p className={`mt-2 text-xs sm:text-sm ${i === reached ? "font-bold" : i < reached ? "" : "text-muted"}`}>{tr(STATUS_LABELS[step])}</p>
-              </li>
-            ))}
-          </ol>
+          <div className="rounded-3xl bg-bone-2 p-5 md:p-8">
+            <p className="text-lg font-bold text-leaf md:text-xl">{tr(NEXT[STEPS[Math.max(0, reached)]])}</p>
+            <ol className="mt-5 md:grid md:grid-cols-5">
+              {STEPS.map((step, i) => (
+                <li key={step} aria-current={i === reached ? "step" : undefined} className="relative flex gap-4 pb-5 last:pb-0 md:flex-col md:items-center md:gap-2 md:pb-0 md:text-center">
+                  {i < STEPS.length - 1 && <span aria-hidden="true" className={`absolute left-[17px] top-9 h-[calc(100%-36px)] w-0.5 md:left-[calc(50%+18px)] md:top-[17px] md:h-0.5 md:w-[calc(100%-36px)] ${i < reached ? "bg-leaf" : "bg-bone-3"}`} />}
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${i <= reached ? "bg-leaf text-white" : "bg-white text-muted ring-1 ring-ink/15"} ${i === reached ? "shadow-[0_0_0_5px_rgb(161_204_149/0.5)]" : ""}`}>{i < reached || step === "delivered" && i === reached ? <IconCheck className="h-5 w-5" /> : i + 1}</span>
+                  <span className={`pt-1.5 text-[15px] md:pt-0 ${i === reached ? "font-bold" : i < reached ? "" : "text-muted"}`}>{tr(STATUS_LABELS[step])}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
         )}
       </section>
 
@@ -100,7 +125,7 @@ export default async function OrderPage({ params, searchParams }: {
           </ol>
         </section>
 
-        <aside className="space-y-6 self-start bg-bone-2 p-6 text-sm">
+        <aside className="space-y-6 self-start rounded-3xl bg-bone-2 p-6 text-[15px]">
           <div>
             <h2 className="spec text-muted">{tr("Delivering to")}</h2>
             <p className="mt-2 font-semibold">{order.name}</p>

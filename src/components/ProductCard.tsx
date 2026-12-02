@@ -55,7 +55,7 @@ export function ProductCard({ product: p, priority }: { product: ProductView; pr
           </div>
         </div>
         <div className="shrink-0 text-right text-[16px] font-bold md:text-[18px]">
-          <span className={onSale ? "text-[#c62828]" : ""}>{formatTaka(p.price)}</span>
+          <span className={onSale ? "text-[#c62828]" : "text-leaf"}>{formatTaka(p.price)}</span>
           {onSale && <s className="block text-[13px] font-normal text-muted">{formatTaka(p.compareAt!)}</s>}
         </div>
       </div>

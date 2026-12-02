@@ -79,10 +79,10 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
         </div>
       </div>
 
-      <p className="relative mt-8 text-center"><span className="title-rule text-[16px] font-semibold lg:text-xl">{t("Choose Your Design")}</span></p>
+      <p className="relative mt-8 text-center"><span className="title-rule text-[18px] font-bold lg:text-2xl">{t("Choose Your Design")}</span></p>
       <div className="no-scrollbar fade-x relative mx-auto mt-4 flex max-w-4xl gap-2 overflow-x-auto px-4 pb-2 lg:justify-center">
         {cats.map((c) => (
-          <button key={c} onClick={() => { setCat(c); setIdx(0); }} aria-pressed={cat === c} className={`shrink-0 rounded-xl px-5 py-2.5 text-[14px] font-semibold transition-all duration-300 ${cat === c ? "bg-leaf text-white shadow-[0_4px_12px_rgb(47_101_52/0.35)]" : "bg-signal hover:bg-signal-hover"}`}>
+          <button key={c} onClick={() => { setCat(c); setIdx(0); }} aria-pressed={cat === c} className={`chip shrink-0 rounded-xl px-5 py-2.5 text-[15px] font-semibold ${cat === c ? "bg-leaf text-white shadow-[0_4px_12px_rgb(47_101_52/0.35)]" : "bg-signal hover:bg-signal-hover"}`}>
             {t(c)}
           </button>
         ))}
@@ -105,7 +105,7 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
 
       <div className="pt-8 text-center">
         <Link href={href} className="btn btn-sky glow !rounded-2xl !px-14 !py-2.5 text-[26px] !font-bold">{t("Confirm")}</Link>
-        <p className="mt-3 text-sm text-muted">{t("Next, add your name or text, choose a size and order.")}</p>
+        <p className="mt-3 text-[15px] text-muted">{t("Next, add your name or text, choose a size and order.")}</p>
       </div>
     </section>
   );

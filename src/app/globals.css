@@ -19,7 +19,9 @@
   /* The colours of the Bangladeshi flag, used together for the sun on green. */
   --color-flag-red: #f42a41;
   --color-flag-green: #006a4e;
-  --color-muted: #5f6d63;
+  --color-muted: #56645a;
+  /* Body copy: softer than headings, but solid so it stays crisp. */
+  --color-ink-soft: #33423a;
 
   --font-sans: var(--font-mont), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-dmmono), ui-monospace, monospace;
@@ -57,8 +59,9 @@ li {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-signal);
-  outline-offset: 2px;
+  outline: 2.5px solid var(--color-leaf);
+  outline-offset: 3px;
+  border-radius: 6px;
 }
 
 ::selection {
@@ -442,6 +445,44 @@ button:disabled {
     transform: translateY(-4px);
     box-shadow: var(--shadow-lift);
   }
+}
+
+/* One size for every section heading, one for the small label above it. */
+.section-title {
+  font-size: clamp(1.625rem, 1.15rem + 1.5vw, 2.375rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+.eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-leaf);
+}
+html[lang="bn"] .section-title,
+html[lang="bn"] .eyebrow {
+  letter-spacing: 0;
+}
+html[lang="bn"] .eyebrow {
+  font-size: 0.9375rem;
+  text-transform: none;
+}
+
+/* Pill buttons used for choices (tabs, categories, styles). */
+.chip {
+  transition: background-color 0.25s, color 0.25s, box-shadow 0.3s var(--ease-out-soft), transform 0.25s var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .chip:hover:not([aria-pressed="true"]):not([aria-selected="true"]) {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgb(16 40 20 / 0.12);
+  }
+}
+.chip:active {
+  transform: scale(0.97);
 }
 
 /* Section title: centred text with a leaf-green line that fades out at both ends. */
