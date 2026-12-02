@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import { contrastColor } from "@/lib/design";
 import { useT } from "../LangProvider";
 import { Tee, graphicUrl } from "../Tee";
+import { IconCheck } from "../icons";
 
 type Swatch = { key: string; label: string; hex: string };
 type Design = { id: number; name: string; category: string };
@@ -23,8 +24,20 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
   const design = inCat[idx % n];
   const ink = contrastColor(color?.hex ?? "#111111");
 
-  const pill = (on: boolean) =>
-    `whitespace-nowrap rounded-full font-semibold transition-all ${on ? "bg-leaf px-4 py-2 text-[15px] text-white shadow-[0_4px_8px_rgba(0,0,0,0.3)] lg:px-6 lg:text-lg" : "bg-signal px-3.5 py-1.5 text-[13px] text-[#1d3d1f] lg:px-5 lg:text-base"}`;
+  const hex = color?.hex ?? "#111111";
+  const tilt = useRef<HTMLDivElement>(null);
+  /** A gentle 3D tilt that follows the mouse. Touch screens and reduced-motion users get a still shirt. */
+  const onTilt = (e: PointerEvent<HTMLAnchorElement>) => {
+    const el = tilt.current;
+    if (!el || e.pointerType !== "mouse" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - 0.5;
+    const y = (e.clientY - r.top) / r.height - 0.5;
+    el.style.transform = `perspective(1000px) rotateY(${(x * 14).toFixed(2)}deg) rotateX(${(-y * 10).toFixed(2)}deg)`;
+  };
+  const endTilt = () => {
+    if (tilt.current) tilt.current.style.transform = "";
+  };
   const step = (d: number) => setIdx((i) => (i + d + n) % n);
   const href = `/studio?style=${style}&color=${color?.key ?? ""}&side=${side}${design ? `&graphic=${design.id}` : ""}`;
 
@@ -33,21 +46,37 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[520px] bg-[radial-gradient(50%_55%_at_50%_38%,var(--color-pale),transparent_75%)] lg:h-[680px]" />
       <h1 className="sr-only">{t("Design your own T-shirt with TenGear")}</h1>
       <div className="relative mx-auto grid max-w-4xl grid-cols-[48px_1fr_128px] items-center gap-1 px-3 sm:grid-cols-[64px_1fr_170px] lg:grid-cols-[90px_1fr_220px] lg:gap-8">
-        <div className="flex flex-col items-center gap-3 lg:gap-4" role="group" aria-label={t("Shirt colour")}>
-          {swatches.map((c) => (
-            <button
-              key={c.key}
-              aria-label={t(c.label)}
-              aria-pressed={color?.key === c.key}
-              onClick={() => setColor(c)}
-              className={`rounded-lg border-2 transition-all duration-300 hover:scale-110 ${color?.key === c.key ? "h-11 w-11 border-[#222] shadow-[3px_4px_10px_rgba(0,0,0,0.4)] ring-2 ring-signal ring-offset-2 lg:h-14 lg:w-14" : "h-8 w-8 border-[#222]/70 lg:h-10 lg:w-10"}`}
-              style={{ background: c.hex }}
-            />
-          ))}
+        <div className="relative z-20 flex flex-col items-center gap-2">
+          <div className="flex flex-col items-center gap-2.5 rounded-full bg-white/75 p-1.5 shadow-[0_10px_30px_rgb(16_40_20/0.14)] ring-1 ring-black/5 backdrop-blur lg:gap-3.5 lg:p-2.5" role="group" aria-label={t("Shirt colour")}>
+            {swatches.map((c) => {
+              const on = color?.key === c.key;
+              return (
+                <button
+                  key={c.key}
+                  aria-label={t(c.label)}
+                  aria-pressed={on}
+                  onClick={() => setColor(c)}
+                  className={`group/sw relative flex h-8 w-8 items-center justify-center rounded-full border border-black/15 shadow-[inset_0_-3px_6px_rgb(0_0_0/0.18),inset_0_2px_3px_rgb(255_255_255/0.35)] transition-all duration-300 ease-[var(--ease-out-soft)] hover:scale-110 lg:h-11 lg:w-11 ${on ? "scale-110 ring-2 ring-leaf ring-offset-2 ring-offset-white" : ""}`}
+                  style={{ background: c.hex, color: contrastColor(c.hex) }}
+                >
+                  {on && <IconCheck className="h-4 w-4 lg:h-5 lg:w-5" />}
+                  <span className="pointer-events-none absolute left-full top-1/2 z-20 ml-4 hidden -translate-x-1 -translate-y-1/2 whitespace-nowrap rounded-lg bg-ink px-2.5 py-1 text-[13px] font-semibold text-white opacity-0 shadow-lg transition-all duration-200 group-hover/sw:translate-x-0 group-hover/sw:opacity-100 lg:block">{t(c.label)}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="hidden text-center text-[13px] font-semibold text-ink-soft lg:block">{color && t(color.label)}</p>
         </div>
 
-        <Link href={href} aria-label={t("Open this shirt in the design studio")} className="group relative mx-auto block w-full max-w-[440px] cursor-pointer">
-          <div className="tee-float transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]">
+        <Link href={href} onPointerMove={onTilt} onPointerLeave={endTilt} aria-label={t("Open this shirt in the design studio")} className="group relative mx-auto block w-full max-w-[440px] cursor-pointer">
+          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-[46%] h-[78%] w-[88%] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl transition-[background] duration-700" style={{ background: `radial-gradient(circle, ${hex}55, transparent 68%)` }} />
+          <span className="relative z-10 mx-auto mb-1 flex w-max items-center gap-1.5 rounded-full bg-white/80 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-leaf shadow-[0_4px_14px_rgb(16_40_20/0.1)] ring-1 ring-leaf/10 backdrop-blur [html[lang=bn]_&]:text-[13px] [html[lang=bn]_&]:tracking-normal lg:text-[12px]">
+            <span className="relative flex h-2 w-2" aria-hidden="true"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-leaf/60 motion-reduce:hidden" /><span className="relative inline-flex h-2 w-2 rounded-full bg-leaf" /></span>
+            {t("Live preview")}
+          </span>
+          <div ref={tilt} className="relative transition-transform duration-300 ease-out [transform-style:preserve-3d]">
+          <div key={`${style}-${side}`} className="tee-flip transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-[1.03]">
+          <div className="tee-float">
           <Tee style={style} side={side} color={color?.hex ?? "#111111"} detail className="w-full" title={`${color?.label} ${style === "oversized" ? "drop shoulder" : "half sleeve"} T-shirt${design ? ` with the ${design.name} design` : ""}`}>
             {design && (
               <image
@@ -63,19 +92,36 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
             )}
           </Tee>
           </div>
-          <div className="mx-auto -mt-1 h-4 w-3/4 rounded-[50%] bg-black/40 blur-md" aria-hidden="true" />
+          </div>
+          </div>
+          <div className="relative mx-auto -mt-1 h-4 w-3/4" aria-hidden="true">
+            <div className="absolute inset-0 rounded-[50%] bg-black/40 blur-md transition-transform duration-500 group-hover:scale-x-[0.85]" />
+          </div>
           <span className="pointer-events-none absolute bottom-[14%] left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-bold text-leaf shadow-[0_8px_24px_rgb(0_0_0/0.18)] ring-1 ring-leaf/15 transition-all duration-300 lg:bottom-[16%] lg:translate-y-2 lg:px-5 lg:py-2.5 lg:text-[15px] lg:opacity-0 lg:group-hover:translate-y-0 lg:group-hover:opacity-100">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg>
             {t("Tap to design this shirt")}
           </span>
         </Link>
 
-        <div className="flex flex-col items-center gap-3">
-          <button onClick={() => setStyle("oversized")} aria-pressed={style === "oversized"} className={pill(style === "oversized")}>{t("Drop Shoulder")}</button>
-          <button onClick={() => setStyle("classic")} aria-pressed={style === "classic"} className={pill(style === "classic")}>{t("Half Sleeve")}</button>
-          <span className="h-5 lg:h-10" />
-          <button onClick={() => setSide("front")} aria-pressed={side === "front"} className={pill(side === "front")}>{t("Front view")}</button>
-          <button onClick={() => setSide("back")} aria-pressed={side === "back"} className={pill(side === "back")}>{t("Back view")}</button>
+        <div className="flex flex-col items-stretch gap-5 lg:gap-8">
+          <Segmented
+            label={t("Style")}
+            value={style}
+            onChange={setStyle}
+            options={[
+              { key: "oversized", label: t("Drop Shoulder"), icon: <path d="M3 8.5 8 4h8l5 4.5-3 3-1.5-1.3V20h-9v-9.8L6 11.5z" /> },
+              { key: "classic", label: t("Half Sleeve"), icon: <path d="M4 7.5 9 4h6l5 3.5-2.2 3.3-1.8-1V20H8V9.8l-1.8 1z" /> },
+            ]}
+          />
+          <Segmented
+            label={t("Side")}
+            value={side}
+            onChange={setSide}
+            options={[
+              { key: "front", label: t("Front"), aria: t("Front view"), icon: <><path d="M4 7.5 9 4h6l5 3.5-2.2 3.3-1.8-1V20H8V9.8l-1.8 1z" /><path d="M9 4c.6 2 1.6 3 3 3s2.4-1 3-3" /></> },
+              { key: "back", label: t("Back"), aria: t("Back view"), icon: <><path d="M4 7.5 9 4h6l5 3.5-2.2 3.3-1.8-1V20H8V9.8l-1.8 1z" /><path d="M9.5 4.6c.8.6 1.6.9 2.5.9s1.7-.3 2.5-.9" /></> },
+            ]}
+          />
         </div>
       </div>
 
@@ -108,5 +154,35 @@ export function QuickDesigner({ swatches, designs }: { swatches: Swatch[]; desig
         <p className="mt-3 text-[15px] text-muted">{t("Next, add your name or text, choose a size and order.")}</p>
       </div>
     </section>
+  );
+}
+
+type Choice<K extends string> = { key: K; label: string; aria?: string; icon: ReactNode };
+
+/** Two choices in one track, with a green thumb that slides to the chosen one. */
+function Segmented<K extends string>({ label, value, onChange, options }: { label: string; value: K; onChange: (k: K) => void; options: Choice<K>[] }) {
+  const at = Math.max(0, options.findIndex((o) => o.key === value));
+  return (
+    <div>
+      <p className="mb-1.5 text-center text-[11px] font-bold uppercase tracking-[0.14em] text-leaf [html[lang=bn]_&]:text-[13px] [html[lang=bn]_&]:tracking-normal lg:text-[12px]">{label}</p>
+      <div role="group" aria-label={label} className="relative grid grid-rows-2 rounded-2xl bg-white/80 p-1 shadow-[0_10px_30px_rgb(16_40_20/0.14)] ring-1 ring-black/5 backdrop-blur">
+        <span aria-hidden="true" className="absolute inset-x-1 top-1 h-[calc(50%-4px)] rounded-xl bg-leaf shadow-[0_6px_14px_rgb(47_101_52/0.35)] transition-transform duration-300 ease-[var(--ease-out-soft)]" style={{ transform: `translateY(${at * 100}%)` }} />
+        {options.map((o) => {
+          const on = o.key === value;
+          return (
+            <button
+              key={o.key}
+              onClick={() => onChange(o.key)}
+              aria-pressed={on}
+              aria-label={o.aria}
+              className={`group/seg relative z-10 flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-2 py-2.5 text-[13px] font-semibold transition-colors duration-200 lg:gap-2 lg:px-3 lg:py-3 lg:text-[15.5px] ${on ? "text-white" : "text-ink-soft hover:bg-pale/70 hover:text-leaf"}`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinejoin="round" strokeLinecap="round" aria-hidden="true" className={`hidden h-[18px] w-[18px] shrink-0 transition-transform duration-300 sm:block ${on ? "" : "group-hover/seg:-rotate-6 group-hover/seg:scale-110"}`}>{o.icon}</svg>
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }

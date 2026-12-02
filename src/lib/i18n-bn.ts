@@ -707,4 +707,5 @@ export const BN: Record<string, string> = {
   "Trending Now": "এখন ট্রেন্ডিং",
   "Trending": "ট্রেন্ডিং",
   "The looks everyone is wearing this season.": "এই মৌসুমে সবাই যা পরছে।",
+  "Side": "দিক",
 };

@@ -318,6 +318,21 @@ button:disabled {
 .tee-float {
   animation: tee-float 6s ease-in-out infinite;
 }
+/* The hero shirt turns over when you switch side or cut. "backwards" so hover scaling still works afterwards. */
+@keyframes tee-flip {
+  from {
+    transform: perspective(1000px) rotateY(-70deg) scale(0.94);
+    opacity: 0.35;
+  }
+}
+.tee-flip {
+  animation: tee-flip 0.55s var(--ease-out-soft) backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tee-flip {
+    animation: none;
+  }
+}
 
 /* Scroll reveal without JavaScript, in browsers that support it. Others just show the content. */
 @supports (animation-timeline: view()) {
