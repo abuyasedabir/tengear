@@ -8,6 +8,7 @@ import { pathToFileURL } from "node:url";
 import fs from "node:fs";
 import path from "node:path";
 import { extraGraphics } from "./graphics-extra.mjs";
+import { trendGraphics } from "./graphics-trend.mjs";
 
 const toolDir = process.argv[2];
 const hb = await import(pathToFileURL(path.join(toolDir, "node_modules/harfbuzzjs/dist/index.mjs")).href);
@@ -28,6 +29,9 @@ FONT_URLS.brandBold = await googleTtf("Montserrat:wght@700");
 FONT_URLS.brandLight = await googleTtf("Montserrat:wght@300");
 FONT_URLS.lobster = await googleTtf("Lobster");
 FONT_URLS.abril = await googleTtf("Abril+Fatface");
+FONT_URLS.shrikhand = await googleTtf("Shrikhand");
+FONT_URLS.pixel = await googleTtf("Press+Start+2P");
+FONT_URLS.bungeeShade = await googleTtf("Bungee+Shade");
 
 const fonts = {};
 for (const [key, url] of Object.entries(FONT_URLS)) {
@@ -227,7 +231,10 @@ const GRAPHICS = [
   ["Peace Rings", "Icons", 400, ring(200, 200, 186, 14) + ring(200, 200, 136, 14) + ring(200, 200, 86, 14) + disc(200, 200, 36)],
 ];
 
-const extra = extraGraphics({ text, disc, ring, bar, rays, waves, petals, mark, arcText });
+const extra = [
+  ...extraGraphics({ text, disc, ring, bar, rays, waves, petals, mark, arcText }),
+  ...trendGraphics({ text, arcText, disc, ring, bar, waves, petals }),
+];
 const out = [
   ...GRAPHICS.map(([name, category, h, body]) => ({ name, category, aspect: Math.round((h / 400) * 1000) / 1000, svg: svg(h, body) })),
   ...extra.map((g) => ({ name: g.name, category: g.category, aspect: Math.round((g.hgt / 400) * 1000) / 1000, svg: g.svg })),

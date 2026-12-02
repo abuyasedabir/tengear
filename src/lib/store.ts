@@ -4,6 +4,7 @@ import { and, asc, desc, eq, inArray, like, or, gte, lte, sql } from "drizzle-or
 import { db, schema as s } from "@/db";
 import { mergeSettings, type StoreSettings } from "./settings-defaults";
 import library from "@/data/graphics.json";
+import { ALL_SIZES, TREND_COLLECTION, TREND_PRODUCTS, type SeedProduct } from "@/data/seed-data";
 
 export type Option = typeof s.options.$inferSelect;
 export type Product = typeof s.products.$inferSelect;
@@ -32,9 +33,10 @@ export const getOptions = cache(async (includeInactive = false) => {
 export const getCategories = cache(() =>
   db.select().from(s.categories).where(eq(s.categories.active, true)).orderBy(asc(s.categories.sort)),
 );
-export const getCollections = cache(() =>
-  db.select().from(s.collections).where(eq(s.collections.active, true)).orderBy(asc(s.collections.sort)),
-);
+export const getCollections = cache(async () => {
+  await ensureLibrary();
+  return db.select().from(s.collections).where(eq(s.collections.active, true)).orderBy(asc(s.collections.sort));
+});
 
 export async function decorate(products: Product[]): Promise<ProductView[]> {
   const { colors } = await getOptions(true);
@@ -77,6 +79,7 @@ export function searchTerms(q: string): string[] {
 }
 
 export async function getProducts(f: ProductFilters = {}): Promise<ProductView[]> {
+  await ensureLibrary();
   const where = [eq(s.products.active, true)];
   if (f.category) {
     const [c] = await db.select().from(s.categories).where(eq(s.categories.slug, f.category));
@@ -113,6 +116,7 @@ export async function getProducts(f: ProductFilters = {}): Promise<ProductView[]
 }
 
 export const getProductBySlug = cache(async (slug: string) => {
+  await ensureLibrary();
   const [row] = await db.select().from(s.products).where(and(eq(s.products.slug, slug), eq(s.products.active, true)));
   if (!row) return null;
   return (await decorate([row]))[0];
@@ -125,7 +129,9 @@ export async function getProductsByIds(ids: number[]) {
 }
 
 /** Bump when src/data/graphics.json gains new designs, so live stores pick them up on their next visit. */
-const LIBRARY_VERSION = 2;
+const LIBRARY_VERSION = 3;
+/** How many designs graphics.json held at version 2. A store on version 2 only gets the designs after these. */
+const V2_LIBRARY_SIZE = 92;
 let libraryReady: Promise<void> | undefined;
 
 /**
@@ -139,10 +145,12 @@ function ensureLibrary() {
     if (version >= LIBRARY_VERSION) return;
     const items = library as { name: string; category: string; aspect: number; svg: string }[];
     for (const [i, g] of items.entries()) {
+      if (version >= 2 && i < V2_LIBRARY_SIZE) continue;
       await db.run(sql`INSERT INTO graphics (name, category, svg, aspect, sort, active)
         SELECT ${g.name}, ${g.category}, ${g.svg}, ${g.aspect}, ${i}, 1
         WHERE NOT EXISTS (SELECT 1 FROM graphics WHERE name = ${g.name})`);
     }
+    if (version < 3) await addTrendProducts();
     await db
       .insert(s.settings)
       .values({ key: "graphicsLibrary", value: { version: LIBRARY_VERSION } })
@@ -152,6 +160,49 @@ function ensureLibrary() {
     console.error("Could not add the new starter designs", error);
   });
   return libraryReady;
+}
+
+/** Version 3: the "Trending Now" collection and its shirts. Shirts whose slug already exists are left alone. */
+async function addTrendProducts() {
+  await db.insert(s.collections).values({ ...TREND_COLLECTION, sort: -1 }).onConflictDoNothing({ target: s.collections.slug });
+  const [collection] = await db.select().from(s.collections).where(eq(s.collections.slug, TREND_COLLECTION.slug));
+  const categories = await db.select().from(s.categories);
+  const names = TREND_PRODUCTS.flatMap((p) => [p.front?.graphic, p.back?.graphic].filter((v): v is string => !!v));
+  const graphics = await db.select({ id: s.graphics.id, name: s.graphics.name }).from(s.graphics).where(inArray(s.graphics.name, names));
+  const graphicId = new Map(graphics.map((g) => [g.name, g.id]));
+  const place = (a: SeedProduct["front"]) => {
+    const id = a && graphicId.get(a.graphic);
+    return a && id ? { graphicId: id, color: "auto", w: a.w, x: a.x, y: a.y } : undefined;
+  };
+  const [{ count }] = await db.select({ count: sql<number>`count(*)` }).from(s.products);
+  const now = Date.now();
+  for (const [i, p] of TREND_PRODUCTS.entries()) {
+    const art = { front: place(p.front), back: place(p.back) };
+    if (!art.front && !art.back) continue;
+    await db
+      .insert(s.products)
+      .values({
+        slug: p.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, ""),
+        code: `TG-${String(Number(count) + i + 1).padStart(3, "0")}`,
+        name: p.name,
+        description: p.description,
+        categoryId: categories.find((c) => c.slug === p.category)?.id,
+        collectionId: collection?.id,
+        style: p.style,
+        fabric: p.style === "oversized" ? "heavy" : "combed",
+        price: p.price,
+        compareAt: p.compareAt ?? null,
+        colors: p.colors,
+        sizes: ALL_SIZES,
+        images: [],
+        art,
+        featured: p.flags.includes("f"),
+        bestseller: p.flags.includes("b"),
+        isNew: p.flags.includes("n"),
+        createdAt: now - i * 60_000,
+      })
+      .onConflictDoNothing({ target: s.products.slug });
+  }
 }
 
 export const getGraphics = cache(async () => {

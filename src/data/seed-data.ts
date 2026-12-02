@@ -52,11 +52,15 @@ export const SEED_COLLECTIONS = [
   { slug: "signal", name: "Signal", tagline: "Simple marks. Loud from far away." },
 ];
 
-const ALL_SIZES = ["S", "M", "L", "XL", "XXL", "3XL"];
+/** Added in December 2026, after the styles trending for T-shirts that year. Live stores get these automatically. */
+export const TREND_COLLECTION = { slug: "trending", name: "Trending Now", tagline: "The looks everyone is wearing this season." };
+SEED_COLLECTIONS.push(TREND_COLLECTION);
+
+export const ALL_SIZES = ["S", "M", "L", "XL", "XXL", "3XL"];
 const art = (graphic: string, w = 196, y = 300, x = 300) => ({ graphic, w, x, y });
 
 type SeedArt = { graphic: string; w: number; x: number; y: number };
-type SeedProduct = {
+export type SeedProduct = {
   name: string;
   category: string;
   collection?: string;
@@ -92,7 +96,21 @@ const PRODUCTS: SeedProduct[] = [
   { name: "Shapla Tee", category: "oversized", collection: "bangla-type", style: "oversized", price: 950, colors: ["maroon", "bone", "bottle"], front: art("Shapla", 210), flags: "", description: "The national flower, drawn as a bold eight-petal mark." },
 ];
 
-export const SEED_PRODUCTS = PRODUCTS.map((p) => ({ ...p, sizes: ALL_SIZES }));
+/** Original designs in the styles trending in 2026: 70s retro, repeated type, Y2K pixel, cosmic, food art, outdoor, 3D type, varsity, eco and minimal. */
+export const TREND_PRODUCTS: SeedProduct[] = [
+  { name: "Stay Groovy Oversized Tee", category: "oversized", collection: "trending", style: "oversized", price: 990, colors: ["ink", "bone", "sand"], front: art("Stay Groovy", 220), flags: "fn", description: "A 70s rainbow arch, two daisies and bubbly lettering. Printed in full colour on a roomy oversized cut." },
+  { name: "One More Cup Tee", category: "graphic-tees", collection: "trending", style: "classic", price: 750, colors: ["bone", "sand", "ink", "bottle"], front: art("One More Cup", 200), flags: "n", description: "The same three words, five times over. For people who are never on their last cup of cha." },
+  { name: "Pixel Dreams Tee", category: "graphic-tees", collection: "trending", style: "classic", price: 750, colors: ["ink", "sky", "bone"], front: art("Pixel Dreams", 190), flags: "n", description: "A pixel heart, Y2K sparkles and a loading bar that is almost full." },
+  { name: "Night Owl Society Long Sleeve", category: "long-sleeve", collection: "trending", style: "longsleeve", price: 980, colors: ["navy", "ink", "slate"], front: art("Night Owl Society", 200), flags: "n", description: "A crescent moon badge for everyone who does their best thinking after 2 AM." },
+  { name: "Fuchka Fan Club Tee", category: "graphic-tees", collection: "trending", style: "classic", price: 790, colors: ["bone", "mustard", "ink"], front: art("Fuchka Fan Club", 196), flags: "fn", description: "A full bowl of crispy fuchka in bright colour. Membership is open to anyone who has ever asked for one more." },
+  { name: "Sajek Trail Co. Oversized Tee", category: "oversized", collection: "trending", style: "oversized", price: 950, colors: ["sage", "sand", "bottle"], front: art("Sajek Trail Co.", 200), flags: "n", description: "An outdoor-style trail badge with mountains, contour lines and the coordinates of Sajek Valley." },
+  { name: "No Drama Oversized Tee", category: "oversized", collection: "trending", style: "oversized", price: 950, colors: ["ink", "bone", "signal"], front: art("No Drama", 210), flags: "n", description: "Big 3D letters with a clear message. Just good vibes." },
+  { name: "Kushtia Athletic Tee", category: "graphic-tees", collection: "trending", style: "classic", price: 790, colors: ["maroon", "bone", "navy"], front: art("Kushtia Athletic", 200), flags: "n", description: "Vintage varsity lettering for our hometown, with a 26 for the year and Kushtia's founding year underneath." },
+  { name: "Save the Sundarbans Tee", category: "graphic-tees", collection: "trending", style: "classic", price: 790, colors: ["bottle", "sand", "bone"], front: art("Save the Sundarbans", 200), flags: "n", description: "A round badge for the mangrove forest and the tiger that lives there." },
+  { name: "Shanto Thakun Tee", category: "graphic-tees", collection: "trending", style: "classic", price: 720, colors: ["bone", "sage", "ink"], front: art("Shanto Thakun", 118, 205, 352), flags: "n", description: "\"Stay calm\" in Bangla, as a small, quiet chest print." },
+];
+
+export const SEED_PRODUCTS = [...PRODUCTS, ...TREND_PRODUCTS].map((p) => ({ ...p, sizes: ALL_SIZES }));
 
 export const SEED_BANNERS = [
   {
