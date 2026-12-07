@@ -129,9 +129,9 @@ export async function getProductsByIds(ids: number[]) {
 }
 
 /** Bump when src/data/graphics.json gains new designs, so live stores pick them up on their next visit. */
-const LIBRARY_VERSION = 3;
-/** How many designs graphics.json held at version 2. A store on version 2 only gets the designs after these. */
-const V2_LIBRARY_SIZE = 92;
+const LIBRARY_VERSION = 4;
+/** How many designs graphics.json held at each version. A store only gets the designs added after its version. */
+const LIBRARY_SIZE: Record<number, number> = { 2: 92, 3: 102 };
 let libraryReady: Promise<void> | undefined;
 
 /**
@@ -145,7 +145,7 @@ function ensureLibrary() {
     if (version >= LIBRARY_VERSION) return;
     const items = library as { name: string; category: string; aspect: number; svg: string }[];
     for (const [i, g] of items.entries()) {
-      if (version >= 2 && i < V2_LIBRARY_SIZE) continue;
+      if (i < (LIBRARY_SIZE[version] ?? 0)) continue;
       await db.run(sql`INSERT INTO graphics (name, category, svg, aspect, sort, active)
         SELECT ${g.name}, ${g.category}, ${g.svg}, ${g.aspect}, ${i}, 1
         WHERE NOT EXISTS (SELECT 1 FROM graphics WHERE name = ${g.name})`);

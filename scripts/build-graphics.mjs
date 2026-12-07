@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { extraGraphics } from "./graphics-extra.mjs";
 import { trendGraphics } from "./graphics-trend.mjs";
+import { moreGraphics } from "./graphics-more.mjs";
 
 const toolDir = process.argv[2];
 const hb = await import(pathToFileURL(path.join(toolDir, "node_modules/harfbuzzjs/dist/index.mjs")).href);
@@ -234,6 +235,7 @@ const GRAPHICS = [
 const extra = [
   ...extraGraphics({ text, disc, ring, bar, rays, waves, petals, mark, arcText }),
   ...trendGraphics({ text, arcText, disc, ring, bar, waves, petals }),
+  ...moreGraphics({ text, arcText, disc, ring, bar, petals }),
 ];
 const out = [
   ...GRAPHICS.map(([name, category, h, body]) => ({ name, category, aspect: Math.round((h / 400) * 1000) / 1000, svg: svg(h, body) })),

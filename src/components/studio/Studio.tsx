@@ -445,7 +445,7 @@ export function Studio({ options, graphics, fees, initial }: Props) {
 
   return (
     <div className="bg-bone-2">
-      <div className="mx-auto grid max-w-[1800px] lg:h-[calc(100svh-96px)] lg:min-h-[640px] lg:grid-cols-[76px_330px_1fr_320px]">
+      <div className="mx-auto grid max-w-[1800px] grid-cols-1 lg:h-[calc(100svh-96px)] lg:min-h-[640px] lg:grid-cols-[76px_330px_1fr_320px]">
         {/* Tabs */}
         <nav aria-label={tr("Studio tools")} className="no-scrollbar sticky top-[calc(76px+max(44svh,260px))] z-20 order-2 flex overflow-x-auto bg-ink text-bone lg:static lg:order-none lg:flex-col">
           {TABS.map(({ key, label, icon: Icon }) => (
@@ -990,7 +990,12 @@ function GraphicsPanel({ graphics, colorHex, ink, onPick, selected, onEdit, plac
   onEdit: (id: string, patch: Partial<Layer>) => void;
   placements: { label: string; x: number; y: number; w: number }[];
 }) {
-  const categories = useMemo(() => ["All", ...new Set(graphics.map((g) => g.category))], [graphics]);
+  // Shapes and Trending first: they are what people look for most when building their own design.
+  const categories = useMemo(() => {
+    const all = [...new Set(graphics.map((g) => g.category))];
+    const first = ["Shapes", "Trending"].filter((c) => all.includes(c));
+    return ["All", ...first, ...all.filter((c) => !first.includes(c))];
+  }, [graphics]);
   const tr = useT();
   const [category, setCategory] = useState("All");
   const [query, setQuery] = useState("");
