@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { BN } from "./i18n-bn";
 import { and, asc, desc, eq, inArray, like, or, gte, lte, sql } from "drizzle-orm";
 import { db, schema as s } from "@/db";
@@ -15,12 +16,24 @@ export type Graphic = typeof s.graphics.$inferSelect;
 export type ColorSwatch = { key: string; label: string; hex: string };
 export type ProductView = Product & { swatches: ColorSwatch[]; hex: string };
 
-export const getSettings = cache(async (): Promise<StoreSettings> => {
+/**
+ * Shop reads are kept between visits, so pages don't wait on the database every time.
+ * Every admin save clears them at once (refresh() in admin/actions), and they expire after 5 minutes regardless.
+ */
+export const CATALOG_TAG = "catalog";
+function shared<A extends unknown[], R>(key: string, read: (...args: A) => Promise<R>) {
+  return cache(unstable_cache(read, [key], { tags: [CATALOG_TAG], revalidate: 300 }));
+}
+
+/** Always straight from the database: for admin saves that change settings. */
+export async function readSettings(): Promise<StoreSettings> {
   const [row] = await db.select().from(s.settings).where(eq(s.settings.key, "store"));
   return mergeSettings(row?.value as Partial<StoreSettings> | undefined);
-});
+}
 
-export const getOptions = cache(async (includeInactive = false) => {
+export const getSettings = shared("settings", readSettings);
+
+export const getOptions = shared("options", async (includeInactive: boolean = false) => {
   const rows = await db
     .select()
     .from(s.options)
@@ -30,10 +43,10 @@ export const getOptions = cache(async (includeInactive = false) => {
   return { styles: of("style"), colors: of("color"), sizes: of("size"), fits: of("fit"), fabrics: of("fabric") };
 });
 
-export const getCategories = cache(() =>
+export const getCategories = shared("categories", () =>
   db.select().from(s.categories).where(eq(s.categories.active, true)).orderBy(asc(s.categories.sort)),
 );
-export const getCollections = cache(async () => {
+export const getCollections = shared("collections", async () => {
   await ensureLibrary();
   return db.select().from(s.collections).where(eq(s.collections.active, true)).orderBy(asc(s.collections.sort));
 });
@@ -78,7 +91,7 @@ export function searchTerms(q: string): string[] {
   return terms;
 }
 
-export async function getProducts(f: ProductFilters = {}): Promise<ProductView[]> {
+export const getProducts = shared("products", async (f: ProductFilters = {}): Promise<ProductView[]> => {
   await ensureLibrary();
   const where = [eq(s.products.active, true)];
   if (f.category) {
@@ -113,9 +126,9 @@ export async function getProducts(f: ProductFilters = {}): Promise<ProductView[]
 
   const rows = await db.select().from(s.products).where(and(...where)).orderBy(order, asc(s.products.id)).limit(f.limit ?? 200);
   return decorate(rows);
-}
+});
 
-export const getProductBySlug = cache(async (slug: string) => {
+export const getProductBySlug = shared("product", async (slug: string) => {
   await ensureLibrary();
   const [row] = await db.select().from(s.products).where(and(eq(s.products.slug, slug), eq(s.products.active, true)));
   if (!row) return null;
@@ -205,21 +218,21 @@ async function addTrendProducts() {
   }
 }
 
-export const getGraphics = cache(async () => {
+export const getGraphics = shared("graphics", async () => {
   await ensureLibrary();
   return db.select().from(s.graphics).where(eq(s.graphics.active, true)).orderBy(asc(s.graphics.sort), asc(s.graphics.id));
 });
 
-export const getBanners = cache(() =>
+export const getBanners = shared("banners", () =>
   db.select().from(s.banners).where(eq(s.banners.active, true)).orderBy(asc(s.banners.sort)),
 );
 
-export const getTestimonials = cache(async () => {
+export const getTestimonials = shared("testimonials", async () => {
   const rows = await db.select().from(s.testimonials).where(eq(s.testimonials.active, true)).orderBy(asc(s.testimonials.sort));
   return process.env.SHOW_SAMPLE_CONTENT === "true" ? rows : rows.filter((t) => !t.isSample);
 });
 
-export const getSocialPosts = cache(async () => {
+export const getSocialPosts = shared("social", async () => {
   const rows = await db.select().from(s.socialPosts).where(eq(s.socialPosts.active, true)).orderBy(asc(s.socialPosts.sort));
   const products = await getProductsByIds(rows.flatMap((r) => (r.productId ? [r.productId] : [])));
   return rows.map((r) => ({ ...r, product: products.find((p) => p.id === r.productId) }));

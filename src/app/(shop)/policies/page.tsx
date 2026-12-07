@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import { getT } from "@/lib/i18n-server";
 import { getSettings } from "@/lib/store";
 
-export const metadata: Metadata = { title: "Delivery, Returns & Policies" };
+export const metadata: Metadata = {
+  title: "Delivery, Returns & Policies",
+  description: "How TenGear delivers across Bangladesh, our return and replacement policy, privacy and terms.",
+};
 
 export default async function PoliciesPage() {
   const [t, { policies }] = await Promise.all([getT(), getSettings()]);

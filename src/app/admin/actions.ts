@@ -1,7 +1,7 @@
 "use server";
 
 import { NEXT_STATUS } from "@/lib/order-steps";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
@@ -10,7 +10,7 @@ import { db, schema as s } from "@/db";
 import { endSession, requireAdmin, startSession } from "@/lib/auth";
 import { allow, clientIp } from "@/lib/rate-limit";
 import { mergeSettings, type StoreSettings } from "@/lib/settings-defaults";
-import { getSettings } from "@/lib/store";
+import { CATALOG_TAG, readSettings } from "@/lib/store";
 import { ensureBulkTable } from "@/lib/bulk";
 
 export type FormResult = { ok: boolean; message: string } | null;
@@ -27,6 +27,7 @@ const fail = (message: string): FormResult => ({ ok: false, message });
 const saved: FormResult = { ok: true, message: "Saved" };
 
 function refresh() {
+  updateTag(CATALOG_TAG);
   revalidatePath("/", "layout");
 }
 
@@ -351,7 +352,7 @@ const safeUrl = (v: string) => (v === "" || v.startsWith("https://") ? v : `http
 
 export async function saveSettings(_: FormResult, f: FormData): Promise<FormResult> {
   await requireAdmin();
-  const current = await getSettings();
+  const current = await readSettings();
   const section = str(f, "section");
   let next: StoreSettings = current;
 
